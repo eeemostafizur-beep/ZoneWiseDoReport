@@ -301,6 +301,8 @@ export default function Dashboard() {
     }
   }
 
+  const latestReport = selectedReport
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -325,8 +327,6 @@ export default function Dashboard() {
       </div>
     )
   }
-
-  const latestReport = selectedReport
 
   return (
     <div className="min-h-screen bg-gray-50">
