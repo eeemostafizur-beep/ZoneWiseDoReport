@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zone-wise Sales Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .tab-btn { padding: 0.5rem 1rem; border-bottom: 2px solid transparent; cursor: pointer; }
+        .tab-btn.active { border-bottom-color: #1e40af; color: #1e40af; font-weight: 600; }
+        .number { text-align: right; font-variant-numeric: tabular-nums; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.5rem; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; position: sticky; top: 0; }
+        .chart-container { height: 300px; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Zone-wise Sales Dashboard</h1>
+            <p class="text-gray-600 mt-1">Generated: 2026-12-12 12:50 | Grand Total Net DO: 6,397.13</p>
+        </header>
+
+        <nav class="flex flex-wrap gap-1 mb-6 border-b border-gray-200" id="tabNav">
+            <button class="tab-btn active" data-tab="overview">Overview</button>
+            <button class="tab-btn" data-tab="zone-sg">Zone × SG</button>
+            <button class="tab-btn" data-tab="zone-ig">Zone × IG</button>
+            <button class="tab-btn" data-tab="zone-cat">Zone × Category</button>
+            <button class="tab-btn" data-tab="daily">Daily Trend</button>
+            <button class="tab-btn" data-tab="sg-summary">SG Summary</button>
+            <button class="tab-btn" data-tab="ig-summary">IG Summary</button>
+            <button class="tab-btn" data-tab="cat-summary">Category Summary</button>
+            <button class="tab-btn" data-tab="zone-summary">Zone Summary</button>
+            <button class="tab-btn" data-tab="top-items">Top Items</button>
+            <button class="tab-btn" data-tab="top-dist">Top Distributors</button>
+        </nav>
+
+        <!-- Overview Tab -->
+        <div class="tab-content active" id="tab-overview">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <p class="text-gray-500">Total Net DO</p>
+                    <p class="text-3xl font-bold text-blue-600">6,397.13</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <p class="text-gray-500">Zones</p>
+                    <p class="text-3xl font-bold text-green-600">27</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <p class="text-gray-500">Distributors</p>
+                    <p class="text-3xl font-bold text-purple-600">270</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <p class="text-gray-500">Items</p>
+                    <p class="text-3xl font-bold text-orange-600">37</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-lg font-semibold mb-4">Top 5 Selling Groups</h3>
+                    <canvas id="sgChart" class="chart-container"></canvas>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-lg font-semibold mb-4">Top 5 Categories</h3>
+                    <canvas id="catChart" class="chart-container"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone x SG Tab -->
+        <div class="tab-content" id="tab-zone-sg">
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="zoneSgTable">
+                        <thead><tr><th>SALES_ZONE</th><th>Exclusive Showroom(P)</th><th>Prominent</th><th>Pure</th></tr></thead>
+                        <tbody id="zoneSgBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone x IG Tab -->
+        <div class="tab-content" id="tab-zone-ig">
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="zoneIgTable">
+                        <thead><tr><th>SALES_ZONE</th><th>Hawker</th><th>Prominent</th><th>Pure</th></tr></thead>
+                        <tbody id="zoneIgBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone x Category Tab -->
+        <div class="tab-content" id="tab-zone-cat">
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="zoneCatTable">
+                        <thead><tr><th>SALES_ZONE</th><th>Cleaning Items</th><th>Rack,</th><th>Water Filter</th></tr></thead>
+                        <tbody id="zoneCatBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daily Trend Tab -->
+        <div class="tab-content" id="tab-daily">
+            <div class="bg-white p-6 rounded-lg shadow mb-6">
+                <canvas id="dailyChart" class="chart-container"></canvas>
+            </div>
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <table>
+                    <thead><tr><th>Date</th><th class="number">Total Net DO</th></tr></thead>
+                    <tbody id="dailyBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SG Summary Tab -->
+        <div class="tab-content" id="tab-sg-summary">
+            <div class="bg-white p-6 rounded-lg shadow mb-6">
+                <canvas id="sgSummaryChart" class="chart-container"></canvas>
+            </div>
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <table>
+                    <thead><tr><th>Selling Group</th><th class="number">Total Net DO</th><th class="number">% of Total</th></tr></thead>
+                    <tbody id="sgSummaryBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- IG Summary Tab -->
+        <div class="tab-content" id="tab-ig-summary">
+            <div class="bg-white p-6 rounded-lg shadow mb-6">
+                <canvas id="igSummaryChart" class="chart-container"></canvas>
+            </div>
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <table>
+                    <thead><tr><th>Item Group</th><th class="number">Total Net DO</th><th class="number">% of Total</th></tr></thead>
+                    <tbody id="igSummaryBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Category Summary Tab -->
+        <div class="tab-content" id="tab-cat-summary">
+            <div class="bg-white p-6 rounded-lg shadow mb-6">
+                <canvas id="catSummaryChart" class="chart-container"></canvas>
+            </div>
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <table>
+                    <thead><tr><th>Category</th><th class="number">Total Net DO</th><th class="number">% of Total</th></tr></thead>
+                    <tbody id="catSummaryBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Zone Summary Tab -->
+        <div class="tab-content" id="tab-zone-summary">
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <table>
+                    <thead><tr><th>Zone</th><th class="number">Total Net DO</th><th class="number">Distributors</th><th class="number">Items</th><th class="number">Avg DO/Dist</th></tr></thead>
+                    <tbody id="zoneSummaryBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Top Items Tab -->
+        <div class="tab-content" id="tab-top-items">
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <table>
+                    <thead><tr><th>Item ID</th><th>Item Name</th><th>Item Group</th><th>Category</th><th class="number">Total Net DO</th></tr></thead>
+                    <tbody id="topItemsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Top Distributors Tab -->
+        <div class="tab-content" id="tab-top-dist">
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <table>
+                    <thead><tr><th>Zone</th><th>Distributor</th><th class="number">Total Net DO</th></tr></thead>
+                    <tbody id="topDistBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+const data = {
+  zone_sg: {columns: ["SALES_ZONE", "Exclusive Showroom(P)", "Prominent", "Pure"], rows: [{"SALES_ZONE": "Barishal", "Exclusive Showroom(P)": 0.0, "Prominent": 91.264, "Pure": 15.204999999999998}, {"SALES_ZONE": "Bogra", "Exclusive Showroom(P)": 1.336, "Prominent": 33.563, "Pure": 49.594}, {"SALES_ZONE": "Chandpur", "Exclusive Showroom(P)": 3.11, "Prominent": 128.263, "Pure": 9.191}, {"SALES_ZONE": "Comilla", "Exclusive Showroom(P)": 0.0, "Prominent": 320.575, "Pure": 171.09099999999998}, {"SALES_ZONE": "Coxs Bazar", "Exclusive Showroom(P)": 4.838, "Prominent": 382.48600000000005, "Pure": 246.191}, {"SALES_ZONE": "Ctg Metro", "Exclusive Showroom(P)": 42.366, "Prominent": 225.264, "Pure": 558.53}, {"SALES_ZONE": "D.M-01/Mitford", "Exclusive Showroom(P)": 0.0, "Prominent": 86.245, "Pure": 71.221}, {"SALES_ZONE": "D.M-02/Badda", "Exclusive Showroom(P)": 23.655, "Prominent": 238.035, "Pure": 567.742}, {"SALES_ZONE": "Dinajpur", "Exclusive Showroom(P)": 0.0, "Prominent": 34.211, "Pure": 0.0}, {"SALES_ZONE": "Faridpur", "Exclusive Showroom(P)": 4.838, "Prominent": 30.570999999999998, "Pure": 62.088}, {"SALES_ZONE": "Feni", "Exclusive Showroom(P)": 0.0, "Prominent": 278.439, "Pure": 115.393}, {"SALES_ZONE": "Gazipur", "Exclusive Showroom(P)": 17.356, "Prominent": 91.022, "Pure": 254.636}, {"SALES_ZONE": "Hathazari", "Exclusive Showroom(P)": 0.0, "Prominent": 0.0, "Pure": 118.426}, {"SALES_ZONE": "Jamalpur", "Exclusive Showroom(P)": 0.0, "Prominent": 110.744, "Pure": 30.928}, {"SALES_ZONE": "Jessore", "Exclusive Showroom(P)": 0.0, "Prominent": 153.863, "Pure": -30.083}, {"SALES_ZONE": "Khulna", "Exclusive Showroom(P)": 0.0, "Prominent": 83.356, "Pure": 27.419}, {"SALES_ZONE": "Kishorgonj", "Exclusive Showroom(P)": 0.0, "Prominent": 40.766000000000005, "Pure": 122.615}, {"SALES_ZONE": "M.Bazar", "Exclusive Showroom(P)": 0.0, "Prominent": 166.637, "Pure": 45.827}, {"SALES_ZONE": "Madaripur", "Exclusive Showroom(P)": 0.0, "Prominent": 96.937, "Pure": 104.114}, {"SALES_ZONE": "Manikgonj/Savar", "Exclusive Showroom(P)": 0.0, "Prominent": 183.09799999999998, "Pure": 98.292}, {"SALES_ZONE": "Mymensing", "Exclusive Showroom(P)": 17.471, "Prominent": 66.49, "Pure": 15.682}, {"SALES_ZONE": "Narayangonj", "Exclusive Showroom(P)": 1.4740000000000002, "Prominent": 127.409, "Pure": 118.569}, {"SALES_ZONE": "Pabna", "Exclusive Showroom(P)": 0.0, "Prominent": 40.025999999999996, "Pure": 60.232}, {"SALES_ZONE": "Patuakhali", "Exclusive Showroom(P)": 0.0, "Prominent": 23.496, "Pure": 0.0}, {"SALES_ZONE": "Rajshahi", "Exclusive Showroom(P)": 0.0, "Prominent": 41.903, "Pure": 49.465999999999994}, {"SALES_ZONE": "Rangpur", "Exclusive Showroom(P)": 0.0, "Prominent": 59.509, "Pure": 11.753}, {"SALES_ZONE": "Sylhet", "Exclusive Showroom(P)": 35.551, "Prominent": 217.184, "Pure": -0.346}]},
+  zone_ig: {columns: ["SALES_ZONE", "Hawker", "Prominent", "Pure"], rows: [{"SALES_ZONE": "Barishal", "Hawker": 0.0, "Prominent": 91.264, "Pure": 15.204999999999998}, {"SALES_ZONE": "Bogra", "Hawker": 0.0, "Prominent": 34.899, "Pure": 49.594}, {"SALES_ZONE": "Chandpur", "Hawker": 0.0, "Prominent": 131.373, "Pure": 9.191}, {"SALES_ZONE": "Comilla", "Hawker": -0.089, "Prominent": 320.664, "Pure": 171.09099999999998}, {"SALES_ZONE": "Coxs Bazar", "Hawker": 0.0, "Prominent": 387.324, "Pure": 246.191}, {"SALES_ZONE": "Ctg Metro", "Hawker": 0.0, "Prominent": 228.374, "Pure": 597.786}, {"SALES_ZONE": "D.M-01/Mitford", "Hawker": 0.0, "Prominent": 86.245, "Pure": 71.221}, {"SALES_ZONE": "D.M-02/Badda", "Hawker": 0.0, "Prominent": 254.634, "Pure": 574.798}, {"SALES_ZONE": "Dinajpur", "Hawker": 0.0, "Prominent": 34.211, "Pure": 0.0}, {"SALES_ZONE": "Faridpur", "Hawker": 0.0, "Prominent": 31.881, "Pure": 65.616}, {"SALES_ZONE": "Feni", "Hawker": 0.0, "Prominent": 278.439, "Pure": 115.393}, {"SALES_ZONE": "Gazipur", "Hawker": 0.0, "Prominent": 101.322, "Pure": 261.692}, {"SALES_ZONE": "Hathazari", "Hawker": 0.0, "Prominent": 0.0, "Pure": 118.426}, {"SALES_ZONE": "Jamalpur", "Hawker": 0.0, "Prominent": 110.744, "Pure": 30.928}, {"SALES_ZONE": "Jessore", "Hawker": 0.0, "Prominent": 153.863, "Pure": -30.083}, {"SALES_ZONE": "Khulna", "Hawker": 0.0, "Prominent": 83.356, "Pure": 27.419}, {"SALES_ZONE": "Kishorgonj", "Hawker": 0.0, "Prominent": 40.766000000000005, "Pure": 122.615}, {"SALES_ZONE": "M.Bazar", "Hawker": 0.0, "Prominent": 166.637, "Pure": 45.827}, {"SALES_ZONE": "Madaripur", "Hawker": 0.0, "Prominent": 96.937, "Pure": 104.114}, {"SALES_ZONE": "Manikgonj/Savar", "Hawker": 0.0, "Prominent": 183.09799999999998, "Pure": 98.292}, {"SALES_ZONE": "Mymensing", "Hawker": 0.0, "Prominent": 83.961, "Pure": 15.682}, {"SALES_ZONE": "Narayangonj", "Hawker": 0.0, "Prominent": 128.883, "Pure": 118.569}, {"SALES_ZONE": "Pabna", "Hawker": 0.0, "Prominent": 40.025999999999996, "Pure": 60.232}, {"SALES_ZONE": "Patuakhali", "Hawker": 0.0, "Prominent": 23.496, "Pure": 0.0}, {"SALES_ZONE": "Rajshahi", "Hawker": 0.0, "Prominent": 41.903, "Pure": 49.465999999999994}, {"SALES_ZONE": "Rangpur", "Hawker": 0.0, "Prominent": 59.509, "Pure": 11.753}, {"SALES_ZONE": "Sylhet", "Hawker": 0.0, "Prominent": 252.73499999999999, "Pure": -0.346}]},
+  zone_cat: {columns: ["SALES_ZONE", "Cleaning Items", "Rack,", "Water Filter"], rows: [{"SALES_ZONE": "Barishal", "Cleaning Items": 5.011, "Rack,": 24.916, "Water Filter": 76.542}, {"SALES_ZONE": "Bogra", "Cleaning Items": 19.139, "Rack,": 0.0, "Water Filter": 65.354}, {"SALES_ZONE": "Chandpur", "Cleaning Items": 25.027, "Rack,": 41.405, "Water Filter": 74.132}, {"SALES_ZONE": "Comilla", "Cleaning Items": 60.993, "Rack,": 53.644000000000005, "Water Filter": 377.029}, {"SALES_ZONE": "Coxs Bazar", "Cleaning Items": 18.719, "Rack,": 258.97, "Water Filter": 355.826}, {"SALES_ZONE": "Ctg Metro", "Cleaning Items": 46.382, "Rack,": 98.07300000000001, "Water Filter": 681.705}, {"SALES_ZONE": "D.M-01/Mitford", "Cleaning Items": 13.429, "Rack,": 22.740000000000002, "Water Filter": 121.297}, {"SALES_ZONE": "D.M-02/Badda", "Cleaning Items": 41.989, "Rack,": 101.692, "Water Filter": 685.751}, {"SALES_ZONE": "Dinajpur", "Cleaning Items": 0.0, "Rack,": 9.437999999999999, "Water Filter": 24.773000000000003}, {"SALES_ZONE": "Faridpur", "Cleaning Items": 0.0, "Rack,": 1.31, "Water Filter": 96.187}, {"SALES_ZONE": "Feni", "Cleaning Items": 67.962, "Rack,": 77.151, "Water Filter": 248.719}, {"SALES_ZONE": "Gazipur", "Cleaning Items": 13.37, "Rack,": 41.628, "Water Filter": 308.016}, {"SALES_ZONE": "Hathazari", "Cleaning Items": 0.0, "Rack,": 0.0, "Water Filter": 118.426}, {"SALES_ZONE": "Jamalpur", "Cleaning Items": 23.339999999999996, "Rack,": 12.012, "Water Filter": 106.32}, {"SALES_ZONE": "Jessore", "Cleaning Items": 29.513, "Rack,": 28.315, "Water Filter": 65.952}, {"SALES_ZONE": "Khulna", "Cleaning Items": 70.968, "Rack,": 6.242, "Water Filter": 33.565}, {"SALES_ZONE": "Kishorgonj", "Cleaning Items": 0.0, "Rack,": 0.0, "Water Filter": 163.381}, {"SALES_ZONE": "M.Bazar", "Cleaning Items": 31.946, "Rack,": 3.024, "Water Filter": 177.494}, {"SALES_ZONE": "Madaripur", "Cleaning Items": 17.064, "Rack,": 31.418999999999997, "Water Filter": 152.56799999999998}, {"SALES_ZONE": "Manikgonj/Savar", "Cleaning Items": 65.928, "Rack,": 11.033000000000001, "Water Filter": 204.429}, {"SALES_ZONE": "Mymensing", "Cleaning Items": 45.551, "Rack,": 0.0, "Water Filter": 54.092}, {"SALES_ZONE": "Narayangonj", "Cleaning Items": 54.707, "Rack,": 36.616, "Water Filter": 156.129}, {"SALES_ZONE": "Pabna", "Cleaning Items": 32.503, "Rack,": 0.0, "Water Filter": 67.755}, {"SALES_ZONE": "Patuakhali", "Cleaning Items": 14.952, "Rack,": 0.0, "Water Filter": 8.544}, {"SALES_ZONE": "Rajshahi", "Cleaning Items": 7.7059999999999995, "Rack,": 14.648, "Water Filter": 69.015}, {"SALES_ZONE": "Rangpur", "Cleaning Items": 33.285, "Rack,": 0.0, "Water Filter": 37.977000000000004}, {"SALES_ZONE": "Sylhet", "Cleaning Items": 12.597999999999999, "Rack,": 6.077999999999999, "Water Filter": 233.713}]},
+  daily: [{"date": "2026-12-01", "total": 1125.825}, {"date": "2026-12-02", "total": 63.415}, {"date": "2026-12-03", "total": 430.301}, {"date": "2026-12-04", "total": 43.272}, {"date": "2026-12-05", "total": 72.413}, {"date": "2026-12-06", "total": 408.209}, {"date": "2026-12-07", "total": 1811.556}, {"date": "2026-12-08", "total": 360.49600000000004}, {"date": "2026-12-09", "total": 479.96799999999996}, {"date": "2026-12-10", "total": 1280.107}, {"date": "2026-12-11", "total": 321.565}],
+  sg_summary: [{"Selling Group": "Prominent", "Total Net DO": 3351.3559999999998, "% of Total": 52.38845500487953}, {"Selling Group": "Pure", "Total Net DO": 2893.776, "% of Total": 45.235556524045876}, {"Selling Group": "Exclusive Showroom(P)", "Total Net DO": 151.995, "% of Total": 2.3759884710745935}],
+  ig_summary: [{"Item Group": "Prominent", "Total Net DO": 3446.544, "% of Total": 53.87643546860957}, {"Item Group": "Pure", "Total Net DO": 2950.672, "% of Total": 46.12495578093103}, {"Item Group": "Hawker", "Total Net DO": -0.089, "% of Total": -0.001391249540614091}],
+  cat_summary: [{"Category": "Water Filter", "Total Net DO": 4764.691, "% of Total": 74.48173219009095}, {"Category": "Rack,", "Total Net DO": 880.354, "% of Total": 13.761708967166042}, {"Category": "Cleaning Items", "Total Net DO": 752.082, "% of Total": 11.756558842742999}],
+  zone_summary: [{"SALES_ZONE": "D.M-02/Badda", "TOTAL_NET_DO": 829.432, "% of Total": 12.965695381692438, "Distributors": 20, "Items": 19, "Avg DO/Dist": 41.4716}, {"SALES_ZONE": "Ctg Metro", "TOTAL_NET_DO": 826.16, "% of Total": 12.914547421053232, "Distributors": 18, "Items": 20, "Avg DO/Dist": 45.897777777777776}, {"SALES_ZONE": "Coxs Bazar", "TOTAL_NET_DO": 633.515, "% of Total": 9.903117446316136, "Distributors": 18, "Items": 16, "Avg DO/Dist": 35.195277777777775}, {"SALES_ZONE": "Comilla", "TOTAL_NET_DO": 491.666, "% of Total": 7.685731422871549, "Distributors": 15, "Items": 17, "Avg DO/Dist": 32.77773333333333}, {"SALES_ZONE": "Feni", "TOTAL_NET_DO": 393.832, "% of Total": 6.156388641338526, "Distributors": 13, "Items": 21, "Avg DO/Dist": 30.29476923076923}, {"SALES_ZONE": "Gazipur", "TOTAL_NET_DO": 363.014, "% of Total": 5.6746411318706045, "Distributors": 11, "Items": 16, "Avg DO/Dist": 33.00127272727273}, {"SALES_ZONE": "Manikgonj/Savar", "TOTAL_NET_DO": 281.39, "% of Total": 4.398693350937069, "Distributors": 11, "Items": 17, "Avg DO/Dist": 25.58090909090909}, {"SALES_ZONE": "Sylhet", "TOTAL_NET_DO": 252.38899999999998, "% of Total": 3.945349216921909, "Distributors": 10, "Items": 13, "Avg DO/Dist": 25.238899999999997}, {"SALES_ZONE": "Narayangonj", "TOTAL_NET_DO": 247.452, "% of Total": 3.868173947461103, "Distributors": 14, "Items": 20, "Avg DO/Dist": 17.675142857142855}, {"SALES_ZONE": "M.Bazar", "TOTAL_NET_DO": 212.464, "% of Total": 3.321240925809352, "Distributors": 8, "Items": 12, "Avg DO/Dist": 26.558}, {"SALES_ZONE": "Madaripur", "TOTAL_NET_DO": 201.05100000000002, "% of Total": 3.142832712247233, "Distributors": 10, "Items": 14, "Avg DO/Dist": 20.1051}, {"SALES_ZONE": "Kishorgonj", "TOTAL_NET_DO": 163.381, "% of Total": 2.5539746201693356, "Distributors": 7, "Items": 8, "Avg DO/Dist": 23.340142857142858}, {"SALES_ZONE": "D.M-01/Mitford", "TOTAL_NET_DO": 157.466, "% of Total": 2.4615112377790846, "Distributors": 14, "Items": 22, "Avg DO/Dist": 11.24757142857143}, {"SALES_ZONE": "Jamalpur", "TOTAL_NET_DO": 141.672, "% of Total": 2.214619156380669, "Distributors": 6, "Items": 12, "Avg DO/Dist": 23.612}, {"SALES_ZONE": "Chandpur", "TOTAL_NET_DO": 140.564, "% of Total": 2.197298881200889, "Distributors": 10, "Items": 15, "Avg DO/Dist": 14.0564}, {"SALES_ZONE": "Jessore", "TOTAL_NET_DO": 123.78, "% of Total": 1.934931102665306, "Distributors": 11, "Items": 15, "Avg DO/Dist": 11.252727272727272}, {"SALES_ZONE": "Hathazari", "TOTAL_NET_DO": 118.426, "% of Total": 1.8512372819861167, "Distributors": 1, "Items": 5, "Avg DO/Dist": 118.426}, {"SALES_ZONE": "Khulna", "TOTAL_NET_DO": 110.775, "% of Total": 1.7316367175452356, "Distributors": 8, "Items": 9, "Avg DO/Dist": 13.846875}, {"SALES_ZONE": "Barishal", "TOTAL_NET_DO": 106.469, "% of Total": 1.66432525100721, "Distributors": 8, "Items": 12, "Avg DO/Dist": 13.308625}, {"SALES_ZONE": "Pabna", "TOTAL_NET_DO": 100.258, "% of Total": 1.5672347914931186, "Distributors": 9, "Items": 11, "Avg DO/Dist": 11.139777777777777}, {"SALES_ZONE": "Mymensing", "TOTAL_NET_DO": 99.643, "% of Total": 1.5576211008473024, "Distributors": 6, "Items": 7, "Avg DO/Dist": 16.607166666666668}, {"SALES_ZONE": "Faridpur", "TOTAL_NET_DO": 97.497, "% of Total": 1.5240747916994615, "Distributors": 12, "Items": 11, "Avg DO/Dist": 8.12475}, {"SALES_ZONE": "Rajshahi", "TOTAL_NET_DO": 91.369, "% of Total": 1.4282817896221227, "Distributors": 9, "Items": 15, "Avg DO/Dist": 10.152111111111111}, {"SALES_ZONE": "Bogra", "TOTAL_NET_DO": 84.493, "% of Total": 1.3207960385967012, "Distributors": 8, "Items": 7, "Avg DO/Dist": 10.561625}, {"SALES_ZONE": "Rangpur", "TOTAL_NET_DO": 71.262, "% of Total": 1.11396881756451, "Distributors": 10, "Items": 11, "Avg DO/Dist": 7.1262}, {"SALES_ZONE": "Dinajpur", "TOTAL_NET_DO": 34.211, "% of Total": 0.5347869442016705, "Distributors": 3, "Items": 10, "Avg DO/Dist": 11.403666666666666}, {"SALES_ZONE": "Patuakhali", "TOTAL_NET_DO": 23.496, "% of Total": 0.3672898787221201, "Distributors": 1, "Items": 3, "Avg DO/Dist": 23.496}],
+  top_items: [{"Item ID": 652323, "Item Name": "DPL Drinkit Water Purifier - Blue", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 1818.997}, {"Item ID": 628749, "Item Name": "Safe Way Water Strainer 16L-White", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 708.656}, {"Item ID": 652324, "Item Name": "DPL Drinkit Purifier Kit Set 2 pcs", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 547.552}, {"Item ID": 652375, "Item Name": "Safe Way Water Strainer 24L Classic", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 467.689}, {"Item ID": 82570, "Item Name": "Safe Way Water Strainer 20L -White", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 446.82599999999996}, {"Item ID": 839741, "Item Name": "Water Pot Economy With Net 2.75L - Red", "Item Group": "Prominent", "Category": "Cleaning Items", "Total Net DO": 435.92900000000003}, {"Item ID": 918259, "Item Name": "Safe Way Water Strainer 28L-White", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 424.528}, {"Item ID": 838647, "Item Name": "Filter Stand 3 Step-Black", "Item Group": "Prominent", "Category": "Rack,", "Total Net DO": 318.557}, {"Item ID": 914598, "Item Name": "Water Pot 2.75L - Light Green", "Item Group": "Prominent", "Category": "Cleaning Items", "Total Net DO": 308.71999999999997}, {"Item ID": 838646, "Item Name": "Filter Stand 3 Step-Dark Blue", "Item Group": "Prominent", "Category": "Rack,", "Total Net DO": 246.418}, {"Item ID": 838649, "Item Name": "Filter Stand 2 Step-Black", "Item Group": "Prominent", "Category": "Rack,", "Total Net DO": 240.057}, {"Item ID": 913626, "Item Name": "Safe Way Ceramic Strainer", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 110.825}, {"Item ID": 657062, "Item Name": "Safe Way Microfiber Strainer W/O Hole- Big-Popular", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 83.033}, {"Item ID": 838648, "Item Name": "Filter Stand 2 Step-Dark Blue", "Item Group": "Prominent", "Category": "Rack,", "Total Net DO": 75.322}, {"Item ID": 839719, "Item Name": "Safe Way Water Purifier Tap With Washer & Nut", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 38.948}, {"Item ID": 913627, "Item Name": "Safe Way Strainer Cartridge", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 38.085}, {"Item ID": 891238, "Item Name": "Safe Way Water Strainer 24L-White", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 20.906}, {"Item ID": 839721, "Item Name": "Safe Way Microfiber Strainer Without Hole- Big", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 16.761000000000003}, {"Item ID": 657059, "Item Name": "Safe Way Ceramic Strainer-Popular", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 14.357}, {"Item ID": 891239, "Item Name": "Safe Way Water Strainer 24L-Blue", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 10.569}, {"Item ID": 657060, "Item Name": "Safe Way Strainer Cartridge-Polular", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 8.302}, {"Item ID": 657061, "Item Name": "Safe Way Water Purifier Tap W/ Washer& Nut-Popular", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 7.588}, {"Item ID": 87948, "Item Name": "Ozu Water Pot 2.25L - Red", "Item Group": "Prominent", "Category": "Cleaning Items", "Total Net DO": 7.433}, {"Item ID": 659394, "Item Name": "Safeway Microfiber Strainer W/O Hole-Small-Popular", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 3.517}, {"Item ID": 838719, "Item Name": "Drinkit Water Purifier -Purified Chamber- Blue -D", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 2.1820000000000004}, {"Item ID": 839720, "Item Name": "Safe Way Microfiber Strainer Without Hole- Small", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 1.5930000000000002}, {"Item ID": 913477, "Item Name": "Safe Way Water Strainer -Top Container 20L", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 0.57}, {"Item ID": 913478, "Item Name": "Safe Way Water Strainer-Middle Separator 20L-White", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": 0.046}, {"Item ID": 838715, "Item Name": "Drinkit Water Purifier Top Lid - Blue.-D", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 0.042}, {"Item ID": 629241, "Item Name": "Drinkit Classic Filter Middle Part (Conv)", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": -0.067}, {"Item ID": 913476, "Item Name": "Safe Way Water Strainer-Cartridge Holder 20L-White", "Item Group": "Hawker", "Category": "Water Filter", "Total Net DO": -0.089}, {"Item ID": 621775, "Item Name": "Drinkit Classic WP Top Container", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": -0.19}, {"Item ID": 838720, "Item Name": "Drinkit Water Purifier Base - Blue.-D", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": -0.465}, {"Item ID": 839265, "Item Name": "Safe Way Water Strainer - Bottom Container 28L", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": -1.07}, {"Item ID": 913479, "Item Name": "Safe Way Water Strainer-Bottom Container 20L", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": -1.2970000000000002}, {"Item ID": 839263, "Item Name": "Safe Way Water Strainer - Top Container 28L", "Item Group": "Prominent", "Category": "Water Filter", "Total Net DO": -1.838}, {"Item ID": 838717, "Item Name": "Drinkit Water Purifier Primary Chamber - Blue .-D", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": -1.865}],
+  top_distributors: [{"SALES_ZONE": "Coxs Bazar", "DIST_CODE": 611954, "DIST_NAME": "M/s A.Rahman Exclusive", "TOTAL_NET_DO": 253.116}, {"SALES_ZONE": "Ctg Metro", "DIST_CODE": 893679, "DIST_NAME": "Rawzan Electronics", "TOTAL_NET_DO": 202.335}, {"SALES_ZONE": "D.M-02/Badda", "DIST_CODE": 894259, "DIST_NAME": "M/s A.G. Electronic", "TOTAL_NET_DO": 199.478}, {"SALES_ZONE": "Feni", "DIST_CODE": 876418, "DIST_NAME": "M/s New Nobel Crokarise & Gift Centre", "TOTAL_NET_DO": 143.963}, {"SALES_ZONE": "D.M-02/Badda", "DIST_CODE": 505729, "DIST_NAME": "M/s Bhai Bondhu Crockerise", "TOTAL_NET_DO": 133.05599999999998}, {"SALES_ZONE": "Ctg Metro", "DIST_CODE": 707243, "DIST_NAME": "M/s Monowara Crockerise", "TOTAL_NET_DO": 123.941}, {"SALES_ZONE": "Comilla", "DIST_CODE": 598510, "DIST_NAME": "M/s Ahammadia Furniture", "TOTAL_NET_DO": 123.822}, {"SALES_ZONE": "Gazipur", "DIST_CODE": 707687, "DIST_NAME": "M/s Vai Vai Crockeries", "TOTAL_NET_DO": 119.878}, {"SALES_ZONE": "Hathazari", "DIST_CODE": 608666, "DIST_NAME": "M/s Friends Crockeries", "TOTAL_NET_DO": 118.426}, {"SALES_ZONE": "Manikgonj/Savar", "DIST_CODE": 511588, "DIST_NAME": "M/s Bhai Metal Works", "TOTAL_NET_DO": 118.363}, {"SALES_ZONE": "Ctg Metro", "DIST_CODE": 707200, "DIST_NAME": "M/s New Poricoy Crockeries", "TOTAL_NET_DO": 111.461}, {"SALES_ZONE": "Coxs Bazar", "DIST_CODE": 708574, "DIST_NAME": "M/s Ma Moni Crockerise", "TOTAL_NET_DO": 109.355}, {"SALES_ZONE": "Comilla", "DIST_CODE": 708899, "DIST_NAME": "M/s Ashif Crockerise", "TOTAL_NET_DO": 98.62599999999999}, {"SALES_ZONE": "D.M-02/Badda", "DIST_CODE": 707212, "DIST_NAME": "M/s Shannaf Trading", "TOTAL_NET_DO": 98.14099999999999}, {"SALES_ZONE": "Gazipur", "DIST_CODE": 707649, "DIST_NAME": "Mayer Doya Store", "TOTAL_NET_DO": 98.047}, {"SALES_ZONE": "M.Bazar", "DIST_CODE": 635590, "DIST_NAME": "M/s Solem Enterprise-(2)", "TOTAL_NET_DO": 97.13}, {"SALES_ZONE": "Comilla", "DIST_CODE": 873069, "DIST_NAME": "M/s A to Z Furniture Ghor", "TOTAL_NET_DO": 96.82000000000001}, {"SALES_ZONE": "Sylhet", "DIST_CODE": 664592, "DIST_NAME": "M/s A.J Enterprise", "TOTAL_NET_DO": 94.791}, {"SALES_ZONE": "Ctg Metro", "DIST_CODE": 505863, "DIST_NAME": "M/s Sakib Enterprise", "TOTAL_NET_DO": 92.071}, {"SALES_ZONE": "Kishorgonj", "DIST_CODE": 707652, "DIST_NAME": "M/s Sanaullah Crockerise", "TOTAL_NET_DO": 90.581}, {"SALES_ZONE": "D.M-02/Badda", "DIST_CODE": 549524, "DIST_NAME": "M/S Gazi Telecom and Traders", "TOTAL_NET_DO": 80.305}, {"SALES_ZONE": "D.M-02/Badda", "DIST_CODE": 584921, "DIST_NAME": "M/s Raj Enterprise ", "TOTAL_NET_DO": 74.107}, {"SALES_ZONE": "Comilla", "DIST_CODE": 706866, "DIST_NAME": "M/s Ali Enterprise -Pure", "TOTAL_NET_DO": 72.58}, {"SALES_ZONE": "Narayangonj", "DIST_CODE": 707973, "DIST_NAME": "M/s: Alif Enterprise", "TOTAL_NET_DO": 60.952999999999996}, {"SALES_ZONE": "Manikgonj/Savar", "DIST_CODE": 708291, "DIST_NAME": "M/S Matri Gift Corner", "TOTAL_NET_DO": 59.848}, {"SALES_ZONE": "Madaripur", "DIST_CODE": 708571, "DIST_NAME": "M/s Vai Bon Varieties Store", "TOTAL_NET_DO": 59.033}, {"SALES_ZONE": "Feni", "DIST_CODE": 595310, "DIST_NAME": "M/s Haji Foam Bitan and Chair Fashion ", "TOTAL_NET_DO": 56.565}, {"SALES_ZONE": "Ctg Metro", "DIST_CODE": 664902, "DIST_NAME": "M/s Yeasin Crockeries(Prominent)", "TOTAL_NET_DO": 55.146}, {"SALES_ZONE": "D.M-02/Badda", "DIST_CODE": 888602, "DIST_NAME": "M/S Tanvir Crockeries", "TOTAL_NET_DO": 54.397}, {"SALES_ZONE": "Sylhet", "DIST_CODE": 570710, "DIST_NAME": "M/S Bornali Sornali Gift House", "TOTAL_NET_DO": 52.857}, {"SALES_ZONE": "Barishal", "DIST_CODE": 820491, "DIST_NAME": "ABC Furniture Mart ", "TOTAL_NET_DO": 52.492}, {"SALES_ZONE": "Coxs Bazar", "DIST_CODE": 508854, "DIST_NAME": "M/S Allahr Dan Enterprise", "TOTAL_NET_DO": 51.583999999999996}, {"SALES_ZONE": "D.M-02/Badda", "DIST_CODE": 708714, "DIST_NAME": "M/s Noor Jahan Electronic House", "TOTAL_NET_DO": 50.562}, {"SALES_ZONE": "Sylhet", "DIST_CODE": 700674, "DIST_NAME": "M/s Nur Miya Enterprise", "TOTAL_NET_DO": 49.652}, {"SALES_ZONE": "Chandpur", "DIST_CODE": 891232, "DIST_NAME": "M/S DALI ENTERPRISE", "TOTAL_NET_DO": 49.44499999999999}, {"SALES_ZONE": "Gazipur", "DIST_CODE": 830561, "DIST_NAME": "M/s Bhai Bhai Electronic's", "TOTAL_NET_DO": 49.052}, {"SALES_ZONE": "Ctg Metro", "DIST_CODE": 505234, "DIST_NAME": "M/s Karnafuli Enterprise", "TOTAL_NET_DO": 48.6}, {"SALES_ZONE": "Feni", "DIST_CODE": 661974, "DIST_NAME": "M/s Feni Plastic Unit-2", "TOTAL_NET_DO": 47.655}, {"SALES_ZONE": "D.M-02/Badda", "DIST_CODE": 707327, "DIST_NAME": "Ma Crockeries Corner", "TOTAL_NET_DO": 47.044000000000004}, {"SALES_ZONE": "Jessore", "DIST_CODE": 863265, "DIST_NAME": "M/s Blueberry Gift Shop", "TOTAL_NET_DO": 46.858000000000004}, {"SALES_ZONE": "M.Bazar", "DIST_CODE": 709164, "DIST_NAME": "M/S Rafat Enterprise", "TOTAL_NET_DO": 45.827}, {"SALES_ZONE": "Manikgonj/Savar", "DIST_CODE": 878002, "DIST_NAME": "M/s Jannat Traders", "TOTAL_NET_DO": 45.238}, {"SALES_ZONE": "Coxs Bazar", "DIST_CODE": 886783, "DIST_NAME": "M/s Ma Enterprise", "TOTAL_NET_DO": 44.384}, {"SALES_ZONE": "Pabna", "DIST_CODE": 706563, "DIST_NAME": "M/s Arafat Enterprise", "TOTAL_NET_DO": 44.092}, {"SALES_ZONE": "Ctg Metro", "DIST_CODE": 888359, "DIST_NAME": "M/S Six Brothers Enterprise", "TOTAL_NET_DO": 42.366}, {"SALES_ZONE": "Feni", "DIST_CODE": 505444, "DIST_NAME": "M/S Ibrahim Plastic House", "TOTAL_NET_DO": 42.004}, {"SALES_ZONE": "Coxs Bazar", "DIST_CODE": 507599, "DIST_NAME": "M/s A Rahman Crockerise", "TOTAL_NET_DO": 40.434999999999995}, {"SALES_ZONE": "Jamalpur", "DIST_CODE": 862632, "DIST_NAME": "M/s New R M Enterprise", "TOTAL_NET_DO": 37.664}, {"SALES_ZONE": "Dinajpur", "DIST_CODE": 707330, "DIST_NAME": "M/s Mallik Bazar Marketing", "TOTAL_NET_DO": 36.833}, {"SALES_ZONE": "Rajshahi", "DIST_CODE": 505075, "DIST_NAME": "M/s Mukti Hardware (Pure)", "TOTAL_NET_DO": 36.723}]
+};
+
+        function fmt(val) { return val.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+        function fmtPct(val) { return val.toFixed(2) + "%"; }
+
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Render functions
+        function renderZoneSg() {
+            const tbody = document.getElementById('zoneSgBody');
+            tbody.innerHTML = data.zone_sg.rows.map(row => {
+                return '<tr>' + data.zone_sg.columns.map(col => {
+                    const val = row[col];
+                    const cls = (col !== 'Sales Zone' && typeof val === 'number') ? 'number' : '';
+                    return '<td class="' + cls + '">' + (typeof val === 'number' ? fmt(val) : val) + '</td>';
+                }).join('') + '</tr>';
+            }).join('');
+        }
+
+        function renderZoneIg() {
+            const tbody = document.getElementById('zoneIgBody');
+            tbody.innerHTML = data.zone_ig.rows.map(row => {
+                return '<tr>' + data.zone_ig.columns.map(col => {
+                    const val = row[col];
+                    const cls = (col !== 'Sales Zone' && typeof val === 'number') ? 'number' : '';
+                    return '<td class="' + cls + '">' + (typeof val === 'number' ? fmt(val) : val) + '</td>';
+                }).join('') + '</tr>';
+            }).join('');
+        }
+
+        function renderZoneCat() {
+            const tbody = document.getElementById('zoneCatBody');
+            tbody.innerHTML = data.zone_cat.rows.map(row => {
+                return '<tr>' + data.zone_cat.columns.map(col => {
+                    const val = row[col];
+                    const cls = (col !== 'Sales Zone' && typeof val === 'number') ? 'number' : '';
+                    return '<td class="' + cls + '">' + (typeof val === 'number' ? fmt(val) : val) + '</td>';
+                }).join('') + '</tr>';
+            }).join('');
+        }
+
+        function renderDaily() {
+            const tbody = document.getElementById('dailyBody');
+            tbody.innerHTML = data.daily.map(row =>
+                '<tr><td>' + row.date + '</td><td class="number">' + fmt(row.total) + '</td></tr>'
+            ).join('');
+        }
+
+        function renderSgSummary() {
+            const tbody = document.getElementById('sgSummaryBody');
+            tbody.innerHTML = data.sg_summary.map(row =>
+                '<tr><td>' + row['Selling Group'] + '</td><td class="number">' + fmt(row['Total Net DO']) + '</td><td class="number">' + fmtPct(row['% of Total']) + '</td></tr>'
+            ).join('');
+        }
+
+        function renderIgSummary() {
+            const tbody = document.getElementById('igSummaryBody');
+            tbody.innerHTML = data.ig_summary.map(row =>
+                '<tr><td>' + row['Item Group'] + '</td><td class="number">' + fmt(row['Total Net DO']) + '</td><td class="number">' + fmtPct(row['% of Total']) + '</td></tr>'
+            ).join('');
+        }
+
+        function renderCatSummary() {
+            const tbody = document.getElementById('catSummaryBody');
+            tbody.innerHTML = data.cat_summary.map(row =>
+                '<tr><td>' + row['Category'] + '</td><td class="number">' + fmt(row['Total Net DO']) + '</td><td class="number">' + fmtPct(row['% of Total']) + '</td></tr>'
+            ).join('');
+        }
+
+        function renderZoneSummary() {
+            const tbody = document.getElementById('zoneSummaryBody');
+            tbody.innerHTML = data.zone_summary.map(row =>
+                '<tr><td>' + row['SALES_ZONE'] + '</td><td class="number">' + fmt(row['TOTAL_NET_DO']) + '</td><td class="number">' + row['Distributors'] + '</td><td class="number">' + row['Items'] + '</td><td class="number">' + fmt(row['Avg DO/Dist']) + '</td></tr>'
+            ).join('');
+        }
+
+        function renderTopItems() {
+            const tbody = document.getElementById('topItemsBody');
+            tbody.innerHTML = data.top_items.map(row =>
+                '<tr><td>' + row['Item ID'] + '</td><td>' + row['Item Name'] + '</td><td>' + row['Item Group'] + '</td><td>' + row['Category'] + '</td><td class="number">' + fmt(row['Total Net DO']) + '</td></tr>'
+            ).join('');
+        }
+
+        function renderTopDist() {
+            const tbody = document.getElementById('topDistBody');
+            tbody.innerHTML = data.top_distributors.map(row =>
+                '<tr><td>' + row['SALES_ZONE'] + '</td><td>' + row['DIST_NAME'] + '</td><td class="number">' + fmt(row['TOTAL_NET_DO']) + '</td></tr>'
+            ).join('');
+        }
+
+        // Charts
+        function initCharts() {
+            // Daily Chart
+            if (data.daily.length) {
+                new Chart(document.getElementById('dailyChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.daily.map(d => d.date),
+                        datasets: [{
+                            label: 'Total Net DO',
+                            data: data.daily.map(d => d.total),
+                            backgroundColor: 'rgba(30, 64, 175, 0.8)',
+                            borderColor: 'rgb(30, 64, 175)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true}}}
+                });
+            }
+
+            // SG Chart
+            const sgTop5 = data.sg_summary.slice(0, 5);
+            new Chart(document.getElementById('sgChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: sgTop5.map(d => d['Selling Group']),
+                    datasets: [{data: sgTop5.map(d => d['Total Net DO']), backgroundColor: ['#1e40af','#3b82f6','#60a5fa','#93c5fd','#bfdbfe']}]
+                },
+                options: {responsive: true, maintainAspectRatio: false}
+            });
+
+            // Category Chart
+            const catTop5 = data.cat_summary.slice(0, 5);
+            new Chart(document.getElementById('catChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: catTop5.map(d => d['Category']),
+                    datasets: [{data: catTop5.map(d => d['Total Net DO']), backgroundColor: ['#166534','#22c55e','#4ade80','#86efac','#bbf7d0']}]
+                },
+                options: {responsive: true, maintainAspectRatio: false}
+            });
+
+            // SG Summary Chart
+            new Chart(document.getElementById('sgSummaryChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.sg_summary.map(d => d['Selling Group']),
+                    datasets: [{label: 'Total Net DO', data: data.sg_summary.map(d => d['Total Net DO']), backgroundColor: 'rgba(30, 64, 175, 0.8)'}]
+                },
+                options: {indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}}
+            });
+
+            // IG Summary Chart
+            new Chart(document.getElementById('igSummaryChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.ig_summary.map(d => d['Item Group']),
+                    datasets: [{label: 'Total Net DO', data: data.ig_summary.map(d => d['Total Net DO']), backgroundColor: 'rgba(22, 101, 52, 0.8)'}]
+                },
+                options: {indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}}
+            });
+
+            // Category Summary Chart
+            new Chart(document.getElementById('catSummaryChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.cat_summary.slice(0, 20).map(d => d['Category']),
+                    datasets: [{label: 'Total Net DO', data: data.cat_summary.slice(0, 20).map(d => d['Total Net DO']), backgroundColor: 'rgba(124, 45, 18, 0.8)'}]
+                },
+                options: {indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}}
+            });
+        }
+
+        // Initialize
+        renderZoneSg();
+        renderZoneIg();
+        renderZoneCat();
+        renderDaily();
+        renderSgSummary();
+        renderIgSummary();
+        renderCatSummary();
+        renderZoneSummary();
+        renderTopItems();
+        renderTopDist();
+        initCharts();
+    </script>
+</body>
+</html>

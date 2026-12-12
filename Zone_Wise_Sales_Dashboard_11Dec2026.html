@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zone Wise DO Sales Report - 11 Dec 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .tab-btn { transition: all 0.2s; }
+        .tab-btn.active { background: #1e40af; color: white; }
+        .tab-btn:not(.active):hover { background: #dbeafe; }
+        .table-container { max-height: 500px; overflow: auto; }
+        table { border-collapse: collapse; width: 100%; font-size: 12px; }
+        th, td { padding: 6px 8px; text-align: right; border: 1px solid #e5e7eb; }
+        th { background: #f9fafb; position: sticky; top: 0; z-index: 1; font-weight: 600; }
+        th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: #f9fafb; z-index: 2; }
+        tr:nth-child(even) { background: #fafafa; }
+        tr.total-row { background: #fef3c7; font-weight: 600; }
+        .number { text-align: right; }
+        .positive { color: #059669; }
+        .negative { color: #dc2626; }
+        .chart-container { height: 300px; }
+        @media (max-width: 768px) {
+            th, td { padding: 4px 6px; font-size: 11px; }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="flex">
+        <!-- Sidebar -->
+        <aside class="sidebar w-64 bg-white border-r border-gray-200 fixed inset-y-0 left-0 z-40 overflow-y-auto">
+            <div class="p-4 border-b border-gray-200">
+                <h1 class="text-xl font-bold text-gray-900">Sales Report</h1>
+                <p class="text-sm text-gray-500 mt-1">Zone Wise DO Report</p>
+                <p class="text-xs text-gray-400 mt-1">2026-12-01 to 2026-12-11</p>
+            </div>
+            <nav class="p-4 space-y-1">
+                <button onclick="showTab('overview')" class="tab-btn active w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-overview">Overview</button>
+                <button onclick="showTab('zone_sg')" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-zone_sg">Zone x Selling Group</button>
+                <button onclick="showTab('zone_ig')" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-zone_ig">Zone x Item Group</button>
+                <button onclick="showTab('daily')" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-daily">Daily Trend</button>
+                <button onclick="showTab('zone_summary')" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-zone_summary">Zone Summary</button>
+                <button onclick="showTab('sg_summary')" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-sg_summary">Selling Group Summary</button>
+                <button onclick="showTab('ig_summary')" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-ig_summary">Item Group Summary</button>
+                <button onclick="showTab('cat_summary')" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-cat_summary">Top Categories</button>
+                <button onclick="showTab('top_items')" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-top_items">Top 50 Items</button>
+                <button onclick="showTab('top_dist')" class="tab-btn w-full text-left px-3 py-2 rounded-lg font-medium" id="tab-top_dist">Top Distributors/Zone</button>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 ml-64 p-6 lg:ml-64">
+            <!-- Overview Tab -->
+            <div id="tab-content-overview" class="tab-content">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900">Zone Wise DO Sales Report</h2>
+                    <p class="text-gray-500 mt-1">As of 11th December 2026</p>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                    <div class="bg-white rounded-lg shadow p-5 border border-gray-200">
+                        <p class="text-sm text-gray-500">Grand Total Net DO</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">592,819.783</p>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-5 border border-gray-200">
+                        <p class="text-sm text-gray-500">Sales Zones</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">29</p>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-5 border border-gray-200">
+                        <p class="text-sm text-gray-500">Selling Groups</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">23</p>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-5 border border-gray-200">
+                        <p class="text-sm text-gray-500">Item Groups</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">21</p>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-5 border border-gray-200">
+                        <p class="text-sm text-gray-500">Distributors</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">3,520</p>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-lg shadow p-5 border border-gray-200">
+                        <h3 class="text-lg font-semibold mb-4">Daily Sales Trend</h3>
+                        <div class="chart-container">
+                            <canvas id="dailyChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-5 border border-gray-200">
+                        <h3 class="text-lg font-semibold mb-4">Top 10 Selling Groups</h3>
+                        <div class="chart-container">
+                            <canvas id="sgChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-lg shadow p-5 border border-gray-200">
+                        <h3 class="text-lg font-semibold mb-4">Top 10 Item Groups</h3>
+                        <div class="chart-container">
+                            <canvas id="igChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg shadow p-5 border border-gray-200">
+                        <h3 class="text-lg font-semibold mb-4">Top 10 Zones</h3>
+                        <div class="chart-container">
+                            <canvas id="zoneChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zone x Selling Group Tab -->
+            <div id="tab-content-zone_sg" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Zone x Selling Group</h2>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div class="table-container">
+                        <table id="zoneSgTable">
+                            <thead>
+                                <tr>
+                                    <th>Zone</th>
+                                    <th>Exclusive Showroom(N.P)</th><th>Exclusive Showroom(P)</th><th>Pacific</th><th>Partner</th><th>Passion</th><th>Perfect</th><th>Pioneer</th><th>Popular</th><th>Prado</th><th>Premio</th><th>Premium</th><th>Prestige</th><th>Pride</th><th>Prime</th><th>Prism</th><th>Progress</th><th>Prominent</th><th>Promising</th><th>Pure</th><th>Smart</th><th>Topper</th><th>Turbine</th><th>Winner</th>
+                                    <th>Grand Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="zoneSgBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zone x Item Group Tab -->
+            <div id="tab-content-zone_ig" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Zone x Item Group</h2>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div class="table-container">
+                        <table id="zoneIgTable">
+                            <thead>
+                                <tr>
+                                    <th>Zone</th>
+                                    <th>Hawker</th><th>Pacific</th><th>Partner</th><th>Passion</th><th>Perfect</th><th>Pioneer</th><th>Platinum</th><th>Popular</th><th>Prado</th><th>Premio</th><th>Premium</th><th>Prestige</th><th>Pride</th><th>Prime</th><th>Prism</th><th>Progress</th><th>Prominent</th><th>Promising</th><th>Pure</th><th>Topper</th><th>Turbine</th>
+                                    <th>Grand Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="zoneIgBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daily Trend Tab -->
+            <div id="tab-content-daily" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Daily Trend</h2>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Total Net DO</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dailyBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zone Summary Tab -->
+            <div id="tab-content-zone_summary" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Zone Summary</h2>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Sales Zone</th>
+                                    <th>Total Net DO</th>
+                                    <th>% of Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="zoneSummaryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selling Group Summary Tab -->
+            <div id="tab-content-sg_summary" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Selling Group Summary</h2>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Selling Group</th>
+                                    <th>Total Net DO</th>
+                                    <th>% of Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sgSummaryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Item Group Summary Tab -->
+            <div id="tab-content-ig_summary" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Item Group Summary</h2>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Item Group</th>
+                                    <th>Total Net DO</th>
+                                    <th>% of Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="igSummaryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Summary Tab -->
+            <div id="tab-content-cat_summary" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Top 20 Categories</h2>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Total Net DO</th>
+                                    <th>% of Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="catSummaryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Items Tab -->
+            <div id="tab-content-top_items" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Top 50 Items</h2>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Item ID</th>
+                                    <th>Item Name</th>
+                                    <th>Item Group</th>
+                                    <th>Category</th>
+                                    <th>Total Net DO</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topItemsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Distributors Tab -->
+            <div id="tab-content-top_dist" class="tab-content hidden">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Top 5 Distributors per Zone</h2>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Zone</th>
+                                    <th>Distributor</th>
+                                    <th>Total Net DO</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topDistBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Data embedded
+        const data = {"zone_sg": {"zones": ["Grand Total", "Ctg Metro", "D.M-02/Badda", "Gazipur", "Comilla", "D.M-01/Mitford", "Manikgonj/Savar", "Feni", "Chandpur", "Faridpur", "Rajshahi", "Pabna", "Narayangonj", "Kishorgonj", "Coxs Bazar", "Bogra", "Jessore", "Sylhet", "Madaripur", "M.Bazar", "Khulna", "Rangpur", "Jamalpur", "Mymensing", "Barishal", "Dinajpur", "Patuakhali", "Hathazari", "B.Baria", "Tangail"], "columns": ["Exclusive Showroom(N.P)", "Exclusive Showroom(P)", "Pacific", "Partner", "Passion", "Perfect", "Pioneer", "Popular", "Prado", "Premio", "Premium", "Prestige", "Pride", "Prime", "Prism", "Progress", "Prominent", "Promising", "Pure", "Smart", "Topper", "Turbine", "Winner"], "data": [{"zone": "Grand Total", "Exclusive Showroom(N.P)": 519.54, "Exclusive Showroom(P)": 6898.565, "Pacific": 28702.578, "Partner": 10628.098, "Passion": 982.163, "Perfect": 6592.115, "Pioneer": 14416.911, "Popular": 33424.636, "Prado": 30886.246, "Premio": 40714.043, "Premium": 59172.275, "Prestige": 45110.427, "Pride": 41839.129, "Prime": 58253.741, "Prism": 886.742, "Progress": 1584.589, "Prominent": 30211.997, "Promising": 126417.55, "Pure": 11379.651, "Smart": -10.54, "Topper": 34250.008, "Turbine": 10010.137, "Winner": -50.818, "Grand Total": 592819.783}, {"zone": "Ctg Metro", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 404.841, "Pacific": 2061.669, "Partner": 206.959, "Passion": 0.0, "Perfect": 124.952, "Pioneer": 559.766, "Popular": 829.316, "Prado": 2024.241, "Premio": 1680.076, "Premium": 4257.445, "Prestige": 3465.961, "Pride": 3215.194, "Prime": 4936.587, "Prism": 252.248, "Progress": 88.433, "Prominent": 1104.149, "Promising": 9056.652, "Pure": 827.18, "Smart": 0.0, "Topper": 1074.647, "Turbine": 576.94, "Winner": 0.0, "Grand Total": 36747.256}, {"zone": "D.M-02/Badda", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 532.01, "Pacific": 689.771, "Partner": 787.448, "Passion": 0.0, "Perfect": 117.923, "Pioneer": 1098.651, "Popular": 1154.253, "Prado": 2262.107, "Premio": 2548.397, "Premium": 3729.801, "Prestige": 2414.827, "Pride": 2218.209, "Prime": 1685.095, "Prism": 0.0, "Progress": 0.0, "Prominent": 1254.137, "Promising": 8457.843, "Pure": 1517.266, "Smart": 0.0, "Topper": 1365.204, "Turbine": 850.089, "Winner": 0.0, "Grand Total": 32683.031}, {"zone": "Gazipur", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 304.432, "Pacific": 2166.488, "Partner": 369.052, "Passion": 0.0, "Perfect": 248.664, "Pioneer": 563.308, "Popular": 1855.987, "Prado": 1668.737, "Premio": 1697.244, "Premium": 5449.924, "Prestige": 1703.989, "Pride": 1469.467, "Prime": 3282.308, "Prism": 0.0, "Progress": 0.0, "Prominent": 1358.531, "Promising": 6224.383, "Pure": 872.333, "Smart": 0.0, "Topper": 2384.466, "Turbine": 914.231, "Winner": 0.0, "Grand Total": 32533.544}, {"zone": "Comilla", "Exclusive Showroom(N.P)": 231.836, "Exclusive Showroom(P)": 0.0, "Pacific": 824.0, "Partner": 699.2, "Passion": -4.185, "Perfect": 200.825, "Pioneer": 597.985, "Popular": 2227.084, "Prado": 2293.089, "Premio": 763.297, "Premium": 3964.586, "Prestige": 2965.749, "Pride": 1933.772, "Prime": 2160.921, "Prism": 100.129, "Progress": 1.025, "Prominent": 2265.152, "Promising": 7249.95, "Pure": 496.657, "Smart": 0.0, "Topper": 883.677, "Turbine": 215.858, "Winner": 0.0, "Grand Total": 30070.607}, {"zone": "D.M-01/Mitford", "Exclusive Showroom(N.P)": 4.234, "Exclusive Showroom(P)": 78.849, "Pacific": 2640.937, "Partner": 586.087, "Passion": 55.767, "Perfect": 298.551, "Pioneer": 1162.943, "Popular": 894.69, "Prado": 1703.059, "Premio": 1633.379, "Premium": 2842.941, "Prestige": 2428.127, "Pride": 3623.048, "Prime": 2673.215, "Prism": 0.0, "Progress": 257.701, "Prominent": 759.737, "Promising": 4056.721, "Pure": 1015.395, "Smart": 0.0, "Topper": 1370.612, "Turbine": 1550.097, "Winner": 0.0, "Grand Total": 29636.09}, {"zone": "Manikgonj/Savar", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": -2.001, "Pacific": 1289.354, "Partner": 503.124, "Passion": 35.191, "Perfect": 31.777, "Pioneer": 654.465, "Popular": 1121.414, "Prado": 2433.063, "Premio": 1369.908, "Premium": 3728.417, "Prestige": 2671.217, "Pride": 1884.35, "Prime": 1671.212, "Prism": 0.0, "Progress": 0.0, "Prominent": 2316.224, "Promising": 5153.702, "Pure": 474.531, "Smart": 0.0, "Topper": 2157.141, "Turbine": 251.369, "Winner": 0.0, "Grand Total": 27744.458}, {"zone": "Feni", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 267.214, "Pacific": 352.34, "Partner": 321.474, "Passion": 0.0, "Perfect": 412.448, "Pioneer": 115.319, "Popular": 541.228, "Prado": 1117.046, "Premio": 1451.456, "Premium": 2900.531, "Prestige": 1711.569, "Pride": 1770.923, "Prime": 3191.669, "Prism": 0.0, "Progress": 0.0, "Prominent": 1627.65, "Promising": 9284.778, "Pure": 551.434, "Smart": 0.0, "Topper": 1333.435, "Turbine": 772.266, "Winner": 0.0, "Grand Total": 27722.78}, {"zone": "Chandpur", "Exclusive Showroom(N.P)": -8.372, "Exclusive Showroom(P)": 144.637, "Pacific": 575.925, "Partner": 414.938, "Passion": 19.868, "Perfect": 611.825, "Pioneer": 507.456, "Popular": 908.785, "Prado": 770.148, "Premio": 1157.488, "Premium": 3375.097, "Prestige": 1374.182, "Pride": 2129.404, "Prime": 2566.976, "Prism": 0.0, "Progress": 0.0, "Prominent": 1322.371, "Promising": 8041.63, "Pure": 102.274, "Smart": 0.0, "Topper": 1066.16, "Turbine": 82.882, "Winner": 0.0, "Grand Total": 25163.674}, {"zone": "Faridpur", "Exclusive Showroom(N.P)": 87.563, "Exclusive Showroom(P)": 275.051, "Pacific": 1289.32, "Partner": 540.841, "Passion": 0.0, "Perfect": 138.32, "Pioneer": 630.808, "Popular": 1065.738, "Prado": 2012.769, "Premio": 1339.402, "Premium": 2293.054, "Prestige": 1396.726, "Pride": 3288.136, "Prime": 1583.035, "Prism": 250.008, "Progress": 0.0, "Prominent": 982.249, "Promising": 4365.6, "Pure": 430.508, "Smart": 0.0, "Topper": 1427.501, "Turbine": 348.178, "Winner": 0.0, "Grand Total": 23744.807}, {"zone": "Rajshahi", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 212.392, "Pacific": 1809.355, "Partner": 173.459, "Passion": 100.851, "Perfect": 160.094, "Pioneer": 578.625, "Popular": 1088.414, "Prado": 1348.284, "Premio": 957.945, "Premium": 1853.356, "Prestige": 3475.101, "Pride": 1710.169, "Prime": 1875.669, "Prism": 0.0, "Progress": 0.0, "Prominent": 894.746, "Promising": 5329.231, "Pure": 408.232, "Smart": 0.0, "Topper": 1449.818, "Turbine": 187.455, "Winner": 0.0, "Grand Total": 23613.196}, {"zone": "Pabna", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 0.0, "Pacific": 1581.628, "Partner": 180.82, "Passion": 142.379, "Perfect": 122.746, "Pioneer": 693.03, "Popular": 2711.253, "Prado": 922.343, "Premio": 2278.568, "Premium": 2626.56, "Prestige": 1186.883, "Pride": 2627.447, "Prime": 783.074, "Prism": 0.0, "Progress": 299.953, "Prominent": 1560.88, "Promising": 4364.914, "Pure": 504.191, "Smart": 0.0, "Topper": 680.025, "Turbine": 60.693, "Winner": 0.0, "Grand Total": 23327.387}, {"zone": "Narayangonj", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 274.713, "Pacific": 685.752, "Partner": 676.199, "Passion": 0.0, "Perfect": 270.66, "Pioneer": 484.561, "Popular": 1395.509, "Prado": 867.647, "Premio": 2696.034, "Premium": 2050.703, "Prestige": 1206.4, "Pride": 388.418, "Prime": 2865.316, "Prism": 0.0, "Progress": 240.151, "Prominent": 1687.036, "Promising": 4255.672, "Pure": 486.477, "Smart": -5.27, "Topper": 1146.94, "Turbine": 377.197, "Winner": 0.0, "Grand Total": 22050.115}, {"zone": "Kishorgonj", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 48.915, "Pacific": 584.213, "Partner": 307.415, "Passion": 0.0, "Perfect": 201.131, "Pioneer": 370.078, "Popular": 1697.706, "Prado": 826.979, "Premio": 1409.138, "Premium": 1763.044, "Prestige": 1729.043, "Pride": 1267.249, "Prime": 3271.864, "Prism": 0.0, "Progress": 0.0, "Prominent": 1216.544, "Promising": 4155.531, "Pure": 460.737, "Smart": 0.0, "Topper": 2078.572, "Turbine": 501.86, "Winner": 0.0, "Grand Total": 21890.019}, {"zone": "Coxs Bazar", "Exclusive Showroom(N.P)": 77.256, "Exclusive Showroom(P)": 1421.642, "Pacific": 703.631, "Partner": -9.613, "Passion": 0.0, "Perfect": 196.061, "Pioneer": 401.329, "Popular": 1646.371, "Prado": 443.441, "Premio": 1448.674, "Premium": 2620.135, "Prestige": 2381.791, "Pride": 1058.321, "Prime": 2795.85, "Prism": 0.0, "Progress": 200.906, "Prominent": 1217.617, "Promising": 3160.17, "Pure": 734.484, "Smart": 0.0, "Topper": 959.002, "Turbine": 93.887, "Winner": 0.0, "Grand Total": 21550.955}, {"zone": "Bogra", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 265.211, "Pacific": 2128.781, "Partner": 192.631, "Passion": 136.726, "Perfect": 85.807, "Pioneer": 1228.31, "Popular": 1257.08, "Prado": 734.89, "Premio": 2736.474, "Premium": 1892.407, "Prestige": 832.446, "Pride": 1789.939, "Prime": 544.555, "Prism": 0.0, "Progress": 139.912, "Prominent": 986.456, "Promising": 3726.206, "Pure": 403.604, "Smart": 0.0, "Topper": 1708.125, "Turbine": 87.927, "Winner": 0.0, "Grand Total": 20877.487}, {"zone": "Jessore", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 324.418, "Pacific": 972.523, "Partner": 509.983, "Passion": 0.0, "Perfect": 251.642, "Pioneer": 665.648, "Popular": 1298.066, "Prado": 1148.424, "Premio": 1139.826, "Premium": 2197.762, "Prestige": 1106.301, "Pride": 1862.906, "Prime": 689.297, "Prism": 0.0, "Progress": 0.0, "Prominent": 1683.165, "Promising": 5225.228, "Pure": -31.804, "Smart": 0.0, "Topper": 1592.5, "Turbine": 194.326, "Winner": 0.0, "Grand Total": 20830.211}, {"zone": "Sylhet", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 1395.251, "Pacific": 319.732, "Partner": 273.038, "Passion": 0.0, "Perfect": 49.61, "Pioneer": 615.151, "Popular": 1033.971, "Prado": 855.423, "Premio": 1395.228, "Premium": 1363.517, "Prestige": 1851.932, "Pride": 1468.817, "Prime": 4249.764, "Prism": 0.0, "Progress": -15.119, "Prominent": 711.419, "Promising": 4122.973, "Pure": 105.544, "Smart": 0.0, "Topper": 189.798, "Turbine": 226.871, "Winner": 0.0, "Grand Total": 20212.92}, {"zone": "Madaripur", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 49.24, "Pacific": 1502.362, "Partner": 735.55, "Passion": 9.93, "Perfect": 0.0, "Pioneer": 438.299, "Popular": 1026.491, "Prado": 1433.693, "Premio": 1895.621, "Premium": 1714.644, "Prestige": 2025.585, "Pride": 1400.378, "Prime": 1283.689, "Prism": 0.0, "Progress": 0.0, "Prominent": 849.233, "Promising": 3871.2, "Pure": 493.824, "Smart": 0.0, "Topper": 539.58, "Turbine": 337.213, "Winner": 0.0, "Grand Total": 19606.532}, {"zone": "M.Bazar", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": -0.058, "Pacific": 2157.276, "Partner": 775.876, "Passion": 0.961, "Perfect": 805.583, "Pioneer": 139.247, "Popular": 900.245, "Prado": 929.323, "Premio": 846.193, "Premium": 1536.088, "Prestige": 1037.866, "Pride": 1803.817, "Prime": 2919.97, "Prism": 0.0, "Progress": 0.0, "Prominent": 1084.534, "Promising": 3825.03, "Pure": 124.579, "Smart": 0.0, "Topper": 647.175, "Turbine": -36.71, "Winner": 0.0, "Grand Total": 19496.995}, {"zone": "Khulna", "Exclusive Showroom(N.P)": 5.12, "Exclusive Showroom(P)": 313.137, "Pacific": 679.139, "Partner": 181.62, "Passion": 79.939, "Perfect": 621.612, "Pioneer": 460.911, "Popular": 1166.796, "Prado": 860.032, "Premio": 1528.9, "Premium": 770.072, "Prestige": 1397.087, "Pride": 355.287, "Prime": 1255.266, "Prism": 84.44, "Progress": 120.973, "Prominent": 929.569, "Promising": 5802.465, "Pure": 188.109, "Smart": 0.0, "Topper": 2128.579, "Turbine": 107.403, "Winner": 0.0, "Grand Total": 19036.456}, {"zone": "Rangpur", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 49.639, "Pacific": 957.443, "Partner": 209.733, "Passion": 185.005, "Perfect": 12.967, "Pioneer": 943.595, "Popular": 819.703, "Prado": 641.277, "Premio": 1284.152, "Premium": 780.135, "Prestige": 1005.075, "Pride": 515.816, "Prime": 1123.272, "Prism": 0.0, "Progress": 40.475, "Prominent": 1305.212, "Promising": 3783.835, "Pure": 168.096, "Smart": 0.0, "Topper": 3240.836, "Turbine": 1269.175, "Winner": -50.818, "Grand Total": 18284.623}, {"zone": "Jamalpur", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": -18.772, "Pacific": 692.728, "Partner": 404.951, "Passion": 49.891, "Perfect": 0.0, "Pioneer": 577.328, "Popular": 960.011, "Prado": 914.96, "Premio": 1905.101, "Premium": 963.756, "Prestige": 2091.068, "Pride": 1979.794, "Prime": 1837.227, "Prism": 0.0, "Progress": 40.29, "Prominent": 889.996, "Promising": 3431.176, "Pure": 60.63, "Smart": -5.27, "Topper": 768.452, "Turbine": -15.401, "Winner": 0.0, "Grand Total": 17527.916}, {"zone": "Mymensing", "Exclusive Showroom(N.P)": 28.599, "Exclusive Showroom(P)": 247.808, "Pacific": 859.964, "Partner": 210.535, "Passion": 0.0, "Perfect": 67.397, "Pioneer": 239.074, "Popular": 2541.059, "Prado": 852.82, "Premio": 1165.126, "Premium": 1387.627, "Prestige": 1208.607, "Pride": 544.688, "Prime": 3205.313, "Prism": 0.0, "Progress": 0.0, "Prominent": 754.168, "Promising": 2604.457, "Pure": 371.316, "Smart": 0.0, "Topper": 585.635, "Turbine": 400.607, "Winner": 0.0, "Grand Total": 17274.8}, {"zone": "Barishal", "Exclusive Showroom(N.P)": 93.304, "Exclusive Showroom(P)": -3.05, "Pacific": 600.597, "Partner": 153.621, "Passion": 0.0, "Perfect": 1159.997, "Pioneer": 170.514, "Popular": 1142.309, "Prado": 733.582, "Premio": 1945.556, "Premium": 1411.414, "Prestige": 736.879, "Pride": 448.057, "Prime": 1570.906, "Prism": 0.0, "Progress": 99.801, "Prominent": 772.757, "Promising": 2840.614, "Pure": 167.788, "Smart": 0.0, "Topper": 1239.777, "Turbine": 240.22, "Winner": 0.0, "Grand Total": 15524.643}, {"zone": "Dinajpur", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 204.252, "Pacific": 364.868, "Partner": 740.821, "Passion": 19.677, "Perfect": 51.717, "Pioneer": 322.222, "Popular": 1162.514, "Prado": 555.909, "Premio": 622.883, "Premium": 791.327, "Prestige": 810.953, "Pride": 733.263, "Prime": 1480.864, "Prism": 199.917, "Progress": 70.088, "Prominent": 466.595, "Promising": 2426.183, "Pure": 195.199, "Smart": 0.0, "Topper": 1801.254, "Turbine": 245.616, "Winner": 0.0, "Grand Total": 13266.122}, {"zone": "Patuakhali", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 110.773, "Pacific": 212.782, "Partner": 482.336, "Passion": 150.163, "Perfect": 349.806, "Pioneer": 198.288, "Popular": 978.643, "Prado": 532.96, "Premio": 1817.977, "Premium": 907.932, "Prestige": 895.063, "Pride": 352.26, "Prime": 2750.827, "Prism": 0.0, "Progress": 0.0, "Prominent": 211.87, "Promising": 1601.406, "Pure": 51.119, "Smart": 0.0, "Topper": 431.097, "Turbine": 169.888, "Winner": 0.0, "Grand Total": 12205.19}, {"zone": "Hathazari", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 0.0, "Pacific": 0.0, "Partner": 0.0, "Passion": 0.0, "Perfect": 0.0, "Pioneer": 0.0, "Popular": 0.0, "Prado": 0.0, "Premio": 0.0, "Premium": 0.0, "Prestige": 0.0, "Pride": 0.0, "Prime": 0.0, "Prism": 0.0, "Progress": 0.0, "Prominent": 0.0, "Promising": 0.0, "Pure": 199.948, "Smart": 0.0, "Topper": 0.0, "Turbine": 0.0, "Winner": 0.0, "Grand Total": 199.948}, {"zone": "B.Baria", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": 0.0, "Pacific": 0.0, "Partner": 0.0, "Passion": 0.0, "Perfect": 0.0, "Pioneer": 0.0, "Popular": 0.0, "Prado": 0.0, "Premio": 0.0, "Premium": 0.0, "Prestige": 0.0, "Pride": 0.0, "Prime": 0.0, "Prism": 0.0, "Progress": 0.0, "Prominent": 0.0, "Promising": 0.0, "Pure": 0.0, "Smart": 0.0, "Topper": 0.0, "Turbine": 0.0, "Winner": 0.0, "Grand Total": 0.0}, {"zone": "Tangail", "Exclusive Showroom(N.P)": 0.0, "Exclusive Showroom(P)": -1.979, "Pacific": 0.0, "Partner": 0.0, "Passion": 0.0, "Perfect": 0.0, "Pioneer": 0.0, "Popular": 0.0, "Prado": 0.0, "Premio": 0.0, "Premium": 0.0, "Prestige": 0.0, "Pride": 0.0, "Prime": 0.0, "Prism": 0.0, "Progress": 0.0, "Prominent": 0.0, "Promising": 0.0, "Pure": 0.0, "Smart": 0.0, "Topper": 0.0, "Turbine": 0.0, "Winner": 0.0, "Grand Total": -1.979}]}, "zone_ig": {"zones": ["Grand Total", "Ctg Metro", "D.M-02/Badda", "Gazipur", "Comilla", "D.M-01/Mitford", "Manikgonj/Savar", "Feni", "Chandpur", "Faridpur", "Rajshahi", "Pabna", "Narayangonj", "Kishorgonj", "Coxs Bazar", "Bogra", "Jessore", "Sylhet", "Madaripur", "M.Bazar", "Khulna", "Rangpur", "Jamalpur", "Mymensing", "Barishal", "Dinajpur", "Patuakhali", "Hathazari", "B.Baria", "Tangail"], "columns": ["Hawker", "Pacific", "Partner", "Passion", "Perfect", "Pioneer", "Platinum", "Popular", "Prado", "Premio", "Premium", "Prestige", "Pride", "Prime", "Prism", "Progress", "Prominent", "Promising", "Pure", "Topper", "Turbine"], "data": [{"zone": "Grand Total", "Hawker": 75.584, "Pacific": 25887.469, "Partner": 15716.602, "Passion": 2345.586, "Perfect": 8152.753, "Pioneer": 14603.647, "Platinum": 77.564, "Popular": 33928.008, "Prado": 31567.292, "Premio": 41266.773, "Premium": 60120.655, "Prestige": 45465.399, "Pride": 41379.498, "Prime": 57235.084, "Prism": 7598.752, "Progress": 4729.777, "Prominent": 23813.436, "Promising": 122708.415, "Pure": 11421.916, "Topper": 34713.211, "Turbine": 10012.362, "Grand Total": 592819.783}, {"zone": "Ctg Metro", "Hawker": -1.2, "Pacific": 1948.216, "Partner": 454.145, "Passion": 156.284, "Perfect": 124.952, "Pioneer": 569.511, "Platinum": 0.0, "Popular": 870.66, "Prado": 2028.63, "Premio": 1678.685, "Premium": 4409.452, "Prestige": 3471.279, "Pride": 3055.408, "Prime": 4942.804, "Prism": 291.725, "Progress": 292.709, "Prominent": 1067.782, "Promising": 8863.466, "Pure": 871.161, "Topper": 1074.647, "Turbine": 576.94, "Grand Total": 36747.256}, {"zone": "D.M-02/Badda", "Hawker": 4.055, "Pacific": 599.994, "Partner": 794.379, "Passion": 152.027, "Perfect": 138.228, "Pioneer": 1098.446, "Platinum": 11.36, "Popular": 1182.95, "Prado": 2296.389, "Premio": 2712.555, "Premium": 3904.166, "Prestige": 2416.509, "Pride": 2067.554, "Prime": 1722.34, "Prism": 239.34, "Progress": 96.35, "Prominent": 1051.863, "Promising": 8449.67, "Pure": 1521.12, "Topper": 1373.647, "Turbine": 850.089, "Grand Total": 32683.031}, {"zone": "Gazipur", "Hawker": -40.713, "Pacific": 2100.242, "Partner": 379.708, "Passion": 124.432, "Perfect": 260.494, "Pioneer": 591.787, "Platinum": 5.5, "Popular": 1859.64, "Prado": 1700.827, "Premio": 1691.722, "Premium": 5495.579, "Prestige": 1730.223, "Pride": 1345.035, "Prime": 3319.489, "Prism": 470.011, "Progress": 94.314, "Prominent": 920.772, "Promising": 6237.302, "Pure": 882.477, "Topper": 2450.472, "Turbine": 914.231, "Grand Total": 32533.544}, {"zone": "Comilla", "Hawker": -10.691, "Pacific": 782.868, "Partner": 1467.357, "Passion": 146.58, "Perfect": 233.287, "Pioneer": 597.985, "Platinum": 0.0, "Popular": 2250.596, "Prado": 2303.691, "Premio": 795.131, "Premium": 3984.398, "Prestige": 2965.438, "Pride": 1895.224, "Prime": 2160.401, "Prism": 524.203, "Progress": 37.52, "Prominent": 1845.804, "Promising": 6506.265, "Pure": 485.015, "Topper": 883.677, "Turbine": 215.858, "Grand Total": 30070.607}, {"zone": "D.M-01/Mitford", "Hawker": 0.0, "Pacific": 2301.918, "Partner": 641.656, "Passion": 126.692, "Perfect": 298.551, "Pioneer": 1162.309, "Platinum": -1.62, "Popular": 917.6, "Prado": 1718.926, "Premio": 1638.555, "Premium": 2884.162, "Prestige": 2428.356, "Pride": 3552.125, "Prime": 2643.898, "Prism": 52.8, "Progress": 596.72, "Prominent": 710.297, "Promising": 4029.527, "Pure": 1012.909, "Topper": 1370.612, "Turbine": 1550.097, "Grand Total": 29636.09}, {"zone": "Manikgonj/Savar", "Hawker": -2.001, "Pacific": 1253.399, "Partner": 639.624, "Passion": 255.337, "Perfect": 31.777, "Pioneer": 663.528, "Platinum": 0.0, "Popular": 1121.414, "Prado": 2433.063, "Premio": 1377.69, "Premium": 3719.354, "Prestige": 2671.217, "Pride": 1664.204, "Prime": 1645.746, "Prism": 438.086, "Progress": 35.955, "Prominent": 1878.138, "Promising": 5034.886, "Pure": 474.531, "Topper": 2157.141, "Turbine": 251.369, "Grand Total": 27744.458}, {"zone": "Feni", "Hawker": 0.0, "Pacific": 324.535, "Partner": 516.726, "Passion": 36.675, "Perfect": 412.448, "Pioneer": 115.319, "Platinum": 0.0, "Popular": 542.534, "Prado": 1117.046, "Premio": 1431.082, "Premium": 2900.531, "Prestige": 1711.569, "Pride": 1769.179, "Prime": 3209.814, "Prism": 248.232, "Progress": 27.805, "Prominent": 1379.418, "Promising": 9292.407, "Pure": 551.434, "Topper": 1363.76, "Turbine": 772.266, "Grand Total": 27722.78}, {"zone": "Chandpur", "Hawker": 0.33, "Pacific": 468.301, "Partner": 604.116, "Passion": 124.75, "Perfect": 613.6, "Pioneer": 498.786, "Platinum": 3.11, "Popular": 908.785, "Prado": 796.718, "Premio": 1095.663, "Premium": 3377.624, "Prestige": 1411.501, "Pride": 2105.925, "Prime": 2578.244, "Prism": 551.7, "Progress": 107.624, "Prominent": 765.409, "Promising": 7903.174, "Pure": 102.274, "Topper": 1063.158, "Turbine": 82.882, "Grand Total": 25163.674}, {"zone": "Faridpur", "Hawker": -3.476, "Pacific": 1135.749, "Partner": 789.278, "Passion": -11.052, "Perfect": 159.976, "Pioneer": 636.695, "Platinum": 0.0, "Popular": 1138.243, "Prado": 2121.593, "Premio": 1445.719, "Premium": 2317.427, "Prestige": 1425.21, "Pride": 3299.188, "Prime": 1582.011, "Prism": 437.909, "Progress": 153.003, "Prominent": 806.109, "Promising": 4099.433, "Pure": 436.113, "Topper": 1427.501, "Turbine": 348.178, "Grand Total": 23744.807}, {"zone": "Rajshahi", "Hawker": -4.74, "Pacific": 1144.686, "Partner": 200.759, "Passion": 146.909, "Perfect": 161.078, "Pioneer": 577.127, "Platinum": 0.0, "Popular": 1088.414, "Prado": 1410.676, "Premio": 956.318, "Premium": 1853.356, "Prestige": 3475.101, "Pride": 1664.111, "Prime": 1859.446, "Prism": -13.289, "Progress": 669.409, "Prominent": 908.035, "Promising": 5318.797, "Pure": 408.232, "Topper": 1601.316, "Turbine": 187.455, "Grand Total": 23613.196}, {"zone": "Pabna", "Hawker": 0.0, "Pacific": 1447.43, "Partner": 293.873, "Passion": 141.42, "Perfect": 122.746, "Pioneer": 693.03, "Platinum": 0.0, "Popular": 2712.481, "Prado": 922.343, "Premio": 2261.569, "Premium": 2626.56, "Prestige": 1186.883, "Pride": 2628.406, "Prime": 784.554, "Prism": 724.21, "Progress": 434.151, "Prominent": 836.67, "Promising": 4267.38, "Pure": 502.963, "Topper": 680.025, "Turbine": 60.693, "Grand Total": 23327.387}, {"zone": "Narayangonj", "Hawker": -0.803, "Pacific": 661.528, "Partner": 695.19, "Passion": 39.806, "Perfect": 298.724, "Pioneer": 484.561, "Platinum": 25.311, "Popular": 1398.955, "Prado": 929.108, "Premio": 2771.559, "Premium": 2063.507, "Prestige": 1209.647, "Pride": 350.993, "Prime": 2869.436, "Prism": 656.959, "Progress": 274.469, "Prominent": 1033.644, "Promising": 4273.9, "Pure": 485.235, "Topper": 1151.189, "Turbine": 377.197, "Grand Total": 22050.115}, {"zone": "Kishorgonj", "Hawker": -5.291, "Pacific": 620.801, "Partner": 636.056, "Passion": 101.105, "Perfect": 199.605, "Pioneer": 370.078, "Platinum": 0.0, "Popular": 1703.454, "Prado": 827.649, "Premio": 1398.716, "Premium": 1766.327, "Prestige": 1725.825, "Pride": 1166.144, "Prime": 3256.104, "Prism": 522.583, "Progress": -40.188, "Prominent": 703.335, "Promising": 3900.23, "Pure": 457.054, "Topper": 2078.572, "Turbine": 501.86, "Grand Total": 21890.019}, {"zone": "Coxs Bazar", "Hawker": -9.408, "Pacific": 767.153, "Partner": 309.964, "Passion": 25.859, "Perfect": 291.931, "Pioneer": 448.577, "Platinum": 21.15, "Popular": 1672.019, "Prado": 505.823, "Premio": 1655.75, "Premium": 2837.314, "Prestige": 2441.028, "Pride": 1269.892, "Prime": 2988.524, "Prism": 139.094, "Progress": 193.412, "Prominent": 1122.948, "Promising": 3002.024, "Pure": 737.756, "Topper": 1034.033, "Turbine": 96.112, "Grand Total": 21550.955}, {"zone": "Bogra", "Hawker": -2.16, "Pacific": 2054.133, "Partner": 228.094, "Passion": 233.52, "Perfect": 85.807, "Pioneer": 1236.575, "Platinum": 0.0, "Popular": 1258.732, "Prado": 734.89, "Premio": 2725.663, "Premium": 1908.353, "Prestige": 860.17, "Pride": 1704.73, "Prime": 547.368, "Prism": 153.283, "Progress": 215.654, "Prominent": 849.464, "Promising": 3878.809, "Pure": 403.604, "Topper": 1712.871, "Turbine": 87.927, "Grand Total": 20877.487}, {"zone": "Jessore", "Hawker": 1.392, "Pacific": 833.12, "Partner": 770.383, "Passion": 40.895, "Perfect": 251.025, "Pioneer": 672.131, "Platinum": 0.0, "Popular": 1353.79, "Prado": 1208.318, "Premio": 1133.164, "Premium": 2209.894, "Prestige": 1133.105, "Pride": 1834.838, "Prime": 686.153, "Prism": 422.878, "Progress": 152.251, "Prominent": 1267.587, "Promising": 5086.698, "Pure": -26.285, "Topper": 1604.548, "Turbine": 194.326, "Grand Total": 20830.211}, {"zone": "Sylhet", "Hawker": 184.473, "Pacific": 249.811, "Partner": 392.976, "Passion": -10.185, "Perfect": 1338.79, "Pioneer": 671.035, "Platinum": 31.011, "Popular": 1118.333, "Prado": 941.307, "Premio": 1480.627, "Premium": 1521.372, "Prestige": 1971.939, "Pride": 1805.615, "Prime": 3044.281, "Prism": 238.673, "Progress": 111.657, "Prominent": 546.116, "Promising": 4018.514, "Pure": 118.671, "Topper": 211.033, "Turbine": 226.871, "Grand Total": 20212.92}, {"zone": "Madaripur", "Hawker": -2.187, "Pacific": 1281.615, "Partner": 1142.63, "Passion": 114.93, "Perfect": 0.0, "Pioneer": 438.299, "Platinum": 0.0, "Popular": 1028.651, "Prado": 1435.255, "Premio": 1876.132, "Premium": 1718.062, "Prestige": 2022.167, "Pride": 1295.378, "Prime": 1285.269, "Prism": -2.132, "Progress": 221.372, "Prominent": 854.879, "Promising": 3487.812, "Pure": 491.664, "Topper": 579.523, "Turbine": 337.213, "Grand Total": 19606.532}, {"zone": "M.Bazar", "Hawker": -0.69, "Pacific": 2053.545, "Partner": 824.835, "Passion": 87.451, "Perfect": 805.583, "Pioneer": 144.672, "Platinum": 0.0, "Popular": 900.245, "Prado": 929.323, "Premio": 836.292, "Premium": 1530.663, "Prestige": 1037.866, "Pride": 1717.327, "Prime": 2921.534, "Prism": 177.615, "Progress": 104.363, "Prominent": 906.919, "Promising": 3784.408, "Pure": 124.579, "Topper": 647.175, "Turbine": -36.71, "Grand Total": 19496.995}, {"zone": "Khulna", "Hawker": 0.0, "Pacific": 643.951, "Partner": 372.161, "Passion": 45.811, "Perfect": 621.612, "Pioneer": 460.911, "Platinum": 0.0, "Popular": 1166.796, "Prado": 861.829, "Premio": 1622.71, "Premium": 776.984, "Prestige": 1390.175, "Pride": 389.415, "Prime": 1238.01, "Prism": 316.47, "Progress": 159.484, "Prominent": 697.539, "Promising": 5848.507, "Pure": 188.109, "Topper": 2128.579, "Turbine": 107.403, "Grand Total": 19036.456}, {"zone": "Rangpur", "Hawker": -21.885, "Pacific": 703.711, "Partner": 256.43, "Passion": 119.11, "Perfect": 12.967, "Pioneer": 943.096, "Platinum": -9.583, "Popular": 831.206, "Prado": 640.01, "Premio": 1318.851, "Premium": 779.384, "Prestige": 1008.199, "Pride": 581.711, "Prime": 1122.673, "Prism": 98.444, "Progress": 294.207, "Prominent": 1204.602, "Promising": 3728.463, "Pure": 163.016, "Topper": 3240.836, "Turbine": 1269.175, "Grand Total": 18284.623}, {"zone": "Jamalpur", "Hawker": 0.0, "Pacific": 655.111, "Partner": 587.401, "Passion": 42.027, "Perfect": -5.636, "Pioneer": 577.328, "Platinum": 0.0, "Popular": 960.011, "Prado": 914.96, "Premio": 1879.495, "Premium": 963.756, "Prestige": 2091.068, "Pride": 1974.522, "Prime": 1824.558, "Prism": 146.565, "Progress": 77.907, "Prominent": 743.431, "Promising": 3281.731, "Pure": 60.63, "Topper": 768.452, "Turbine": -15.401, "Grand Total": 17527.916}, {"zone": "Mymensing", "Hawker": 0.0, "Pacific": 633.266, "Partner": 460.757, "Passion": 21.991, "Perfect": 133.688, "Pioneer": 242.288, "Platinum": 2.281, "Popular": 2654.0, "Prado": 852.82, "Premio": 1131.379, "Premium": 1390.262, "Prestige": 1205.189, "Pride": 522.697, "Prime": 3211.661, "Prism": 342.02, "Progress": 250.31, "Prominent": 471.05, "Promising": 2381.634, "Pure": 359.414, "Topper": 607.486, "Turbine": 400.607, "Grand Total": 17274.8}, {"zone": "Barishal", "Hawker": -5.002, "Pacific": 577.438, "Partner": 775.567, "Passion": 5.469, "Perfect": 1159.997, "Pioneer": 170.374, "Platinum": 0.0, "Popular": 1144.251, "Prado": 831.345, "Premio": 1926.804, "Premium": 1411.554, "Prestige": 736.879, "Pride": 439.766, "Prime": 1562.478, "Prism": 123.291, "Progress": 123.275, "Prominent": 649.466, "Promising": 2245.848, "Pure": 165.846, "Topper": 1239.777, "Turbine": 240.22, "Grand Total": 15524.643}, {"zone": "Dinajpur", "Hawker": 0.0, "Pacific": 377.992, "Partner": 966.152, "Passion": 17.074, "Perfect": 51.717, "Pioneer": 337.801, "Platinum": -2.376, "Popular": 1163.393, "Prado": 555.373, "Premio": 613.798, "Premium": 792.273, "Prestige": 843.793, "Pride": 838.357, "Prime": 1487.685, "Prism": 351.892, "Progress": 74.861, "Prominent": 322.194, "Promising": 2203.116, "Pure": 193.327, "Topper": 1832.084, "Turbine": 245.616, "Grand Total": 13266.122}, {"zone": "Patuakhali", "Hawker": -4.419, "Pacific": 266.956, "Partner": 516.385, "Passion": 60.669, "Perfect": 349.806, "Pioneer": 201.398, "Platinum": -8.58, "Popular": 980.855, "Prado": 549.38, "Premio": 1811.144, "Premium": 980.32, "Prestige": 895.063, "Pride": 441.754, "Prime": 2740.603, "Prism": -53.81, "Progress": -28.817, "Prominent": 269.965, "Promising": 1584.414, "Pure": 51.119, "Topper": 431.097, "Turbine": 169.888, "Grand Total": 12205.19}, {"zone": "Hathazari", "Hawker": 0.0, "Pacific": 0.0, "Partner": 0.0, "Passion": 0.0, "Perfect": 0.0, "Pioneer": 0.0, "Platinum": 0.0, "Popular": 0.0, "Prado": 0.0, "Premio": 0.0, "Premium": 0.0, "Prestige": 0.0, "Pride": 0.0, "Prime": 0.0, "Prism": 0.0, "Progress": 0.0, "Prominent": 0.0, "Promising": 0.0, "Pure": 199.948, "Topper": 0.0, "Turbine": 0.0, "Grand Total": 199.948}, {"zone": "B.Baria", "Hawker": 0.0, "Pacific": 0.0, "Partner": 0.0, "Passion": 0.0, "Perfect": 0.0, "Pioneer": 0.0, "Platinum": 0.0, "Popular": 0.0, "Prado": 0.0, "Premio": 0.0, "Premium": 0.0, "Prestige": 0.0, "Pride": 0.0, "Prime": 0.0, "Prism": 0.0, "Progress": 0.0, "Prominent": 0.0, "Promising": 0.0, "Pure": 0.0, "Topper": 0.0, "Turbine": 0.0, "Grand Total": 0.0}, {"zone": "Tangail", "Hawker": 0.0, "Pacific": 0.0, "Partner": 0.0, "Passion": 0.0, "Perfect": 0.0, "Pioneer": 0.0, "Platinum": 0.0, "Popular": 0.0, "Prado": 0.0, "Premio": 0.0, "Premium": -1.979, "Prestige": 0.0, "Pride": 0.0, "Prime": 0.0, "Prism": 0.0, "Progress": 0.0, "Prominent": 0.0, "Promising": 0.0, "Pure": 0.0, "Topper": 0.0, "Turbine": 0.0, "Grand Total": -1.979}]}, "daily": [{"date": "2026-12-01", "total": 142414.905}, {"date": "2026-12-02", "total": 11665.659}, {"date": "2026-12-03", "total": 29218.37}, {"date": "2026-12-04", "total": 4963.542}, {"date": "2026-12-05", "total": 8322.002}, {"date": "2026-12-06", "total": 24438.06}, {"date": "2026-12-07", "total": 147880.751}, {"date": "2026-12-08", "total": 26515.748}, {"date": "2026-12-09", "total": 42169.129}, {"date": "2026-12-10", "total": 131721.556}, {"date": "2026-12-11", "total": 23510.061}], "zone_summary": [{"Sales Zone": "Ctg Metro", "Total Net DO": 36747.256, "% of Total": 6.2}, {"Sales Zone": "D.M-02/Badda", "Total Net DO": 32683.031, "% of Total": 5.51}, {"Sales Zone": "Gazipur", "Total Net DO": 32533.544, "% of Total": 5.49}, {"Sales Zone": "Comilla", "Total Net DO": 30070.607, "% of Total": 5.07}, {"Sales Zone": "D.M-01/Mitford", "Total Net DO": 29636.09, "% of Total": 5.0}, {"Sales Zone": "Manikgonj/Savar", "Total Net DO": 27744.458, "% of Total": 4.68}, {"Sales Zone": "Feni", "Total Net DO": 27722.78, "% of Total": 4.68}, {"Sales Zone": "Chandpur", "Total Net DO": 25163.674, "% of Total": 4.24}, {"Sales Zone": "Faridpur", "Total Net DO": 23744.807, "% of Total": 4.01}, {"Sales Zone": "Rajshahi", "Total Net DO": 23613.196, "% of Total": 3.98}, {"Sales Zone": "Pabna", "Total Net DO": 23327.387, "% of Total": 3.93}, {"Sales Zone": "Narayangonj", "Total Net DO": 22050.115, "% of Total": 3.72}, {"Sales Zone": "Kishorgonj", "Total Net DO": 21890.019, "% of Total": 3.69}, {"Sales Zone": "Coxs Bazar", "Total Net DO": 21550.955, "% of Total": 3.64}, {"Sales Zone": "Bogra", "Total Net DO": 20877.487, "% of Total": 3.52}, {"Sales Zone": "Jessore", "Total Net DO": 20830.211, "% of Total": 3.51}, {"Sales Zone": "Sylhet", "Total Net DO": 20212.920000000002, "% of Total": 3.41}, {"Sales Zone": "Madaripur", "Total Net DO": 19606.532, "% of Total": 3.31}, {"Sales Zone": "M.Bazar", "Total Net DO": 19496.995, "% of Total": 3.29}, {"Sales Zone": "Khulna", "Total Net DO": 19036.456, "% of Total": 3.21}, {"Sales Zone": "Rangpur", "Total Net DO": 18284.623, "% of Total": 3.08}, {"Sales Zone": "Jamalpur", "Total Net DO": 17527.916, "% of Total": 2.96}, {"Sales Zone": "Mymensing", "Total Net DO": 17274.8, "% of Total": 2.91}, {"Sales Zone": "Barishal", "Total Net DO": 15524.643, "% of Total": 2.62}, {"Sales Zone": "Dinajpur", "Total Net DO": 13266.122, "% of Total": 2.24}, {"Sales Zone": "Patuakhali", "Total Net DO": 12205.19, "% of Total": 2.06}, {"Sales Zone": "Hathazari", "Total Net DO": 199.948, "% of Total": 0.03}, {"Sales Zone": "B.Baria", "Total Net DO": 0.0, "% of Total": 0.0}, {"Sales Zone": "Tangail", "Total Net DO": -1.979, "% of Total": -0.0}], "sg_summary": [{"Selling Group": "Promising", "Total Net DO": 126417.55, "% of Total": 21.32}, {"Selling Group": "Premium", "Total Net DO": 59172.275, "% of Total": 9.98}, {"Selling Group": "Prime", "Total Net DO": 58253.741, "% of Total": 9.83}, {"Selling Group": "Prestige", "Total Net DO": 45110.427, "% of Total": 7.61}, {"Selling Group": "Pride", "Total Net DO": 41839.129, "% of Total": 7.06}, {"Selling Group": "Premio", "Total Net DO": 40714.043, "% of Total": 6.87}, {"Selling Group": "Topper", "Total Net DO": 34250.008, "% of Total": 5.78}, {"Selling Group": "Popular", "Total Net DO": 33424.636, "% of Total": 5.64}, {"Selling Group": "Prado", "Total Net DO": 30886.246, "% of Total": 5.21}, {"Selling Group": "Prominent", "Total Net DO": 30211.997, "% of Total": 5.1}, {"Selling Group": "Pacific", "Total Net DO": 28702.578, "% of Total": 4.84}, {"Selling Group": "Pioneer", "Total Net DO": 14416.911, "% of Total": 2.43}, {"Selling Group": "Pure", "Total Net DO": 11379.651, "% of Total": 1.92}, {"Selling Group": "Partner", "Total Net DO": 10628.098, "% of Total": 1.79}, {"Selling Group": "Turbine", "Total Net DO": 10010.137, "% of Total": 1.69}, {"Selling Group": "Exclusive Showroom(P)", "Total Net DO": 6898.565, "% of Total": 1.16}, {"Selling Group": "Perfect", "Total Net DO": 6592.115, "% of Total": 1.11}, {"Selling Group": "Progress", "Total Net DO": 1584.589, "% of Total": 0.27}, {"Selling Group": "Passion", "Total Net DO": 982.163, "% of Total": 0.17}, {"Selling Group": "Prism", "Total Net DO": 886.742, "% of Total": 0.15}, {"Selling Group": "Exclusive Showroom(N.P)", "Total Net DO": 519.54, "% of Total": 0.09}, {"Selling Group": "Smart", "Total Net DO": -10.54, "% of Total": -0.0}, {"Selling Group": "Winner", "Total Net DO": -50.818, "% of Total": -0.01}], "ig_summary": [{"Item Group": "Promising", "Total Net DO": 122708.415, "% of Total": 20.7}, {"Item Group": "Premium", "Total Net DO": 60120.655, "% of Total": 10.14}, {"Item Group": "Prime", "Total Net DO": 57235.084, "% of Total": 9.65}, {"Item Group": "Prestige", "Total Net DO": 45465.399, "% of Total": 7.67}, {"Item Group": "Pride", "Total Net DO": 41379.498, "% of Total": 6.98}, {"Item Group": "Premio", "Total Net DO": 41266.773, "% of Total": 6.96}, {"Item Group": "Topper", "Total Net DO": 34713.211, "% of Total": 5.86}, {"Item Group": "Popular", "Total Net DO": 33928.008, "% of Total": 5.72}, {"Item Group": "Prado", "Total Net DO": 31567.292, "% of Total": 5.32}, {"Item Group": "Pacific", "Total Net DO": 25887.469, "% of Total": 4.37}, {"Item Group": "Prominent", "Total Net DO": 23813.436, "% of Total": 4.02}, {"Item Group": "Partner", "Total Net DO": 15716.602, "% of Total": 2.65}, {"Item Group": "Pioneer", "Total Net DO": 14603.647, "% of Total": 2.46}, {"Item Group": "Pure", "Total Net DO": 11421.916, "% of Total": 1.93}, {"Item Group": "Turbine", "Total Net DO": 10012.362, "% of Total": 1.69}, {"Item Group": "Perfect", "Total Net DO": 8152.753, "% of Total": 1.38}, {"Item Group": "Prism", "Total Net DO": 7598.752, "% of Total": 1.28}, {"Item Group": "Progress", "Total Net DO": 4729.777, "% of Total": 0.8}, {"Item Group": "Passion", "Total Net DO": 2345.586, "% of Total": 0.4}, {"Item Group": "Platinum", "Total Net DO": 77.564, "% of Total": 0.01}, {"Item Group": "Hawker", "Total Net DO": 75.584, "% of Total": 0.01}], "cat_summary": [{"Category": "Wardrobe,", "Total Net DO": 106783.383, "% of Total": 18.01}, {"Category": "Arm Less Chair", "Total Net DO": 55054.112, "% of Total": 9.29}, {"Category": "Rack,", "Total Net DO": 52240.596, "% of Total": 8.81}, {"Category": "Toys", "Total Net DO": 43622.051, "% of Total": 7.36}, {"Category": "Bucket", "Total Net DO": 34167.849, "% of Total": 5.76}, {"Category": "KitchenWare", "Total Net DO": 25571.449, "% of Total": 4.31}, {"Category": "Stool", "Total Net DO": 23323.922, "% of Total": 3.93}, {"Category": "Jug", "Total Net DO": 18111.184, "% of Total": 3.06}, {"Category": "Dining Table", "Total Net DO": 17846.509000000002, "% of Total": 3.01}, {"Category": "Metalic Item", "Total Net DO": 15882.87, "% of Total": 2.68}, {"Category": "With Arm Chair", "Total Net DO": 15705.486, "% of Total": 2.65}, {"Category": "Baby Ware", "Total Net DO": 13469.057, "% of Total": 2.27}, {"Category": "Others", "Total Net DO": 13305.135, "% of Total": 2.24}, {"Category": "Basket & Bin", "Total Net DO": 12453.993, "% of Total": 2.1}, {"Category": "Closet Orgnzr,", "Total Net DO": 11582.344, "% of Total": 1.95}, {"Category": "Container", "Total Net DO": 11463.722, "% of Total": 1.93}, {"Category": "Cleaning Items", "Total Net DO": 10818.448, "% of Total": 1.82}, {"Category": "Mug", "Total Net DO": 10395.011, "% of Total": 1.75}, {"Category": "Drinking Bottle", "Total Net DO": 9995.657, "% of Total": 1.69}, {"Category": "Electrical", "Total Net DO": 9689.302, "% of Total": 1.63}], "top_items": [{"Item ID": 622563, "Item Name": "Premium Rack 5 Step Double Tray-Red & White", "Item Group": "Premium", "Category": "Rack,", "Total Net DO": 10405.398000000001}, {"Item ID": 656198, "Item Name": "RFL Wardrobe Double 5D KD Elite - Florina", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 8554.277}, {"Item ID": 656197, "Item Name": "RFL Wardrobe Double 5D KD Elite - Rose Gold", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 6920.081999999999}, {"Item ID": 839611, "Item Name": "Classic Chair Smart - Rose Wood", "Item Group": "Promising", "Category": "Arm Less Chair", "Total Net DO": 6027.803}, {"Item ID": 622564, "Item Name": "Premium Rack 5 Step Double Tray-Blue & White", "Item Group": "Premium", "Category": "Rack,", "Total Net DO": 5843.258}, {"Item ID": 925713, "Item Name": "RFL Wardrobe Double 5D KD Elite - Crystal", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 5591.469}, {"Item ID": 626968, "Item Name": "Rock Rider With Fence - Pink", "Item Group": "Pride", "Category": "Toys", "Total Net DO": 5569.89}, {"Item ID": 626826, "Item Name": "RFL Wardrobe Double 5D KD Elite - Leaf", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 4778.371}, {"Item ID": 917203, "Item Name": "Restaurant Chair (Deluxe) - Sandal Wood", "Item Group": "Promising", "Category": "Arm Less Chair", "Total Net DO": 4597.188}, {"Item ID": 626710, "Item Name": "Rock Rider With Support Handle KD - Pink ", "Item Group": "Pride", "Category": "Toys", "Total Net DO": 4560.118}, {"Item ID": 917204, "Item Name": "Restaurant Chair (Deluxe) - Rose Wood", "Item Group": "Promising", "Category": "Arm Less Chair", "Total Net DO": 4447.59}, {"Item ID": 656193, "Item Name": "RFL Wardrobe Double 5D KD Elegant - Ruby", "Item Group": "Prime", "Category": "Wardrobe,", "Total Net DO": 4013.9790000000003}, {"Item ID": 656195, "Item Name": "RFL Wardrobe Double 5D KD Deluxe - Crimson", "Item Group": "Premio", "Category": "Wardrobe,", "Total Net DO": 3851.827}, {"Item ID": 654250, "Item Name": "RFL Wardrobe Double 5D KD Elite - Magnolia", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 3494.936}, {"Item ID": 839610, "Item Name": "Classic Chair Smart - Sandal Wood", "Item Group": "Promising", "Category": "Arm Less Chair", "Total Net DO": 3475.744}, {"Item ID": 626907, "Item Name": "Rock Rider With Fence - Red ", "Item Group": "Pride", "Category": "Toys", "Total Net DO": 3370.461}, {"Item ID": 88709, "Item Name": "Decorate Chair (Diamond) - Rose Wood", "Item Group": "Prime", "Category": "Arm Less Chair", "Total Net DO": 3354.1949999999997}, {"Item ID": 939979, "Item Name": "RFL Wardrobe Double 5D KD Elite - Pearl", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 3324.78}, {"Item ID": 656196, "Item Name": "RFL Wardrobe Double 5D KD Deluxe - Daisy", "Item Group": "Premio", "Category": "Wardrobe,", "Total Net DO": 3316.6}, {"Item ID": 656194, "Item Name": "RFL Wardrobe Double 5D KD Elegant - Viola", "Item Group": "Prime", "Category": "Wardrobe,", "Total Net DO": 3095.338}, {"Item ID": 891368, "Item Name": "Commando Bike", "Item Group": "Pride", "Category": "Toys", "Total Net DO": 3059.095}, {"Item ID": 86619, "Item Name": "Design Bucket 30L - Red", "Item Group": "Premium", "Category": "Bucket", "Total Net DO": 2966.638}, {"Item ID": 654982, "Item Name": "RFL Wardrobe Double 5D KD Deluxe - Pallabi", "Item Group": "Premio", "Category": "Wardrobe,", "Total Net DO": 2962.799}, {"Item ID": 627330, "Item Name": "Royal Kitchen Shelf epic(4 Door)-Blue", "Item Group": "Partner", "Category": "Metalic Item", "Total Net DO": 2902.98}, {"Item ID": 880372, "Item Name": "RFL Wardrobe Double 5D KD Caino - Cosmos", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 2840.699}, {"Item ID": 805450, "Item Name": "TOPPER- RC- 3.0 L REL-50-05 SS (Double Pot)", "Item Group": "Topper", "Category": "Electrical", "Total Net DO": 2795.898}, {"Item ID": 626712, "Item Name": "Rock Rider With Support Handle KD - Red", "Item Group": "Pride", "Category": "Toys", "Total Net DO": 2781.641}, {"Item ID": 838160, "Item Name": "Royal Kitchen Shelf Medium - Blue", "Item Group": "Perfect", "Category": "Metalic Item", "Total Net DO": 2778.492}, {"Item ID": 95645, "Item Name": "Nova Rack 4 Step Two Color", "Item Group": "Prado", "Category": "Rack,", "Total Net DO": 2690.445}, {"Item ID": 680069, "Item Name": "PVC Shoe Rack Daisy- Premio", "Item Group": "Partner", "Category": "Almira", "Total Net DO": 2675.729}, {"Item ID": 626850, "Item Name": "RFL Wardrobe Double 5D KD Elite - Blue Fairy", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 2609.271}, {"Item ID": 680079, "Item Name": "PVC Shoe Rack Decent- Premio", "Item Group": "Partner", "Category": "Almira", "Total Net DO": 2598.436}, {"Item ID": 655662, "Item Name": "Premium Rack 5 Step Double Tray-Light Blue & White", "Item Group": "Premium", "Category": "Rack,", "Total Net DO": 2499.131}, {"Item ID": 626278, "Item Name": "RFL Wardrobe Classic 5D - Leaf", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 2482.669}, {"Item ID": 880853, "Item Name": "Smart Restaurant Chair - Rose Wood", "Item Group": "Promising", "Category": "Arm Less Chair", "Total Net DO": 2467.138}, {"Item ID": 806279, "Item Name": "Topper E.Kettle 1.8L Ek-005 (SS)", "Item Group": "Topper", "Category": "Electrical", "Total Net DO": 2395.588}, {"Item ID": 88708, "Item Name": "Decorate Chair (Diamond) - Sandal Wood", "Item Group": "Prime", "Category": "Arm Less Chair", "Total Net DO": 2383.448}, {"Item ID": 918083, "Item Name": "Royal Kitchen Shelf Classic (4 Door) - Blue", "Item Group": "Perfect", "Category": "Metalic Item", "Total Net DO": 2279.018}, {"Item ID": 918368, "Item Name": "Smart Restaurant Chair - Sandal Wood", "Item Group": "Promising", "Category": "Arm Less Chair", "Total Net DO": 2191.037}, {"Item ID": 891197, "Item Name": "RFL Wardrobe Double 5D KD Deluxe - Eva", "Item Group": "Premio", "Category": "Wardrobe,", "Total Net DO": 2180.525}, {"Item ID": 627144, "Item Name": "Pop Hexagonal Rack -2 Tray- Red & White", "Item Group": "Popular", "Category": "Rack,", "Total Net DO": 1999.151}, {"Item ID": 880386, "Item Name": "RFL Wardrobe Double 5D KD Elegant - Pink", "Item Group": "Prime", "Category": "Wardrobe,", "Total Net DO": 1925.095}, {"Item ID": 891384, "Item Name": "RFL Wardrobe Classic 5D - Crystal", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 1865.997}, {"Item ID": 657336, "Item Name": "Deco Classic Table 6 Seat S/L Print Vibrance-Black", "Item Group": "Promising", "Category": "Decorator Table", "Total Net DO": 1856.232}, {"Item ID": 655871, "Item Name": "RFL Wardrobe Double 5D KD Elegant - Spring", "Item Group": "Prime", "Category": "Wardrobe,", "Total Net DO": 1839.001}, {"Item ID": 881779, "Item Name": "New Classic Chair (Wood Insert) - Black", "Item Group": "Premio", "Category": "Arm Less Chair", "Total Net DO": 1833.395}, {"Item ID": 880123, "Item Name": "RFL Wardrobe Classic 5D - Cherry", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 1832.02}, {"Item ID": 652323, "Item Name": "DPL Drinkit Water Purifier - Blue", "Item Group": "Pure", "Category": "Water Filter", "Total Net DO": 1818.997}, {"Item ID": 627951, "Item Name": "RFL Wardrobe Double 6D KD Elite - Crystal", "Item Group": "Promising", "Category": "Wardrobe,", "Total Net DO": 1792.037}, {"Item ID": 656758, "Item Name": "Smart Kids Table-Red", "Item Group": "Prominent", "Category": "Baby Ware", "Total Net DO": 1721.259}], "top_distributors": [{"SALES_ZONE": "B.Baria", "DIST_NAME": "M/S Maria & Mahin Traders", "TOTAL_NET_DO": 0.0}, {"SALES_ZONE": "Barishal", "DIST_NAME": "M/s Sayed Enterprise", "TOTAL_NET_DO": 793.1890000000001}, {"SALES_ZONE": "Barishal", "DIST_NAME": "M/s Sohel Enterprise", "TOTAL_NET_DO": 782.334}, {"SALES_ZONE": "Barishal", "DIST_NAME": "M/s Sayed Enterprise -2", "TOTAL_NET_DO": 559.028}, {"SALES_ZONE": "Barishal", "DIST_NAME": "M/s Emran Classic", "TOTAL_NET_DO": 550.8409999999999}, {"SALES_ZONE": "Barishal", "DIST_NAME": "M/s Sattar Enterprise", "TOTAL_NET_DO": 474.277}, {"SALES_ZONE": "Bogra", "DIST_NAME": "M/s RFL Furniture", "TOTAL_NET_DO": 1299.626}, {"SALES_ZONE": "Bogra", "DIST_NAME": "Bismillah Aluminium Store", "TOTAL_NET_DO": 1059.709}, {"SALES_ZONE": "Bogra", "DIST_NAME": "M/s Surma Furniture", "TOTAL_NET_DO": 764.258}, {"SALES_ZONE": "Bogra", "DIST_NAME": "M/s Monir Aluminium Store", "TOTAL_NET_DO": 726.352}, {"SALES_ZONE": "Bogra", "DIST_NAME": "M/s Abujar Plastics Center", "TOTAL_NET_DO": 701.549}, {"SALES_ZONE": "Chandpur", "DIST_NAME": "M/s Ali Hossain Crocarise Promising", "TOTAL_NET_DO": 3345.901}, {"SALES_ZONE": "Chandpur", "DIST_NAME": "M/s Trinoy Furniture", "TOTAL_NET_DO": 1461.801}, {"SALES_ZONE": "Chandpur", "DIST_NAME": "M/s Shamim Furniture", "TOTAL_NET_DO": 1307.779}, {"SALES_ZONE": "Chandpur", "DIST_NAME": "M/S Sotota Furniture Galary", "TOTAL_NET_DO": 1050.818}, {"SALES_ZONE": "Chandpur", "DIST_NAME": "M/s Bhai Bhai Furniture.", "TOTAL_NET_DO": 1024.307}, {"SALES_ZONE": "Comilla", "DIST_NAME": "M/s  Mayer Doa", "TOTAL_NET_DO": 1980.443}, {"SALES_ZONE": "Comilla", "DIST_NAME": "M/s Master Mojib Trade", "TOTAL_NET_DO": 1684.1680000000001}, {"SALES_ZONE": "Comilla", "DIST_NAME": "Ahmodia Kutir Shiplo Promising", "TOTAL_NET_DO": 1450.963}, {"SALES_ZONE": "Comilla", "DIST_NAME": "M/s Ahammadia Furniture", "TOTAL_NET_DO": 1177.652}, {"SALES_ZONE": "Comilla", "DIST_NAME": "M/s Thohen Traders", "TOTAL_NET_DO": 1169.981}, {"SALES_ZONE": "Coxs Bazar", "DIST_NAME": "A. Rahman Cookeries", "TOTAL_NET_DO": 1049.985}, {"SALES_ZONE": "Coxs Bazar", "DIST_NAME": "Ma Moni Cookeries", "TOTAL_NET_DO": 1044.521}, {"SALES_ZONE": "Coxs Bazar", "DIST_NAME": "New Janata Steel Furniture Promising", "TOTAL_NET_DO": 754.508}, {"SALES_ZONE": "Coxs Bazar", "DIST_NAME": "M/s A.Rahman Exclusive", "TOTAL_NET_DO": 590.575}, {"SALES_ZONE": "Coxs Bazar", "DIST_NAME": "M/s Bismillah Traders-2", "TOTAL_NET_DO": 534.9150000000001}, {"SALES_ZONE": "Ctg Metro", "DIST_NAME": "M/s Hazrat Shah Jalal Ent.", "TOTAL_NET_DO": 3143.874}, {"SALES_ZONE": "Ctg Metro", "DIST_NAME": "M/s Rahat Enterprise ( Promising)", "TOTAL_NET_DO": 2352.562}, {"SALES_ZONE": "Ctg Metro", "DIST_NAME": "Bikrampur Furniture", "TOTAL_NET_DO": 1613.527}, {"SALES_ZONE": "Ctg Metro", "DIST_NAME": "M/s J S Crocarise", "TOTAL_NET_DO": 1323.31}, {"SALES_ZONE": "Ctg Metro", "DIST_NAME": "M/S Boro hatia traders", "TOTAL_NET_DO": 1217.174}, {"SALES_ZONE": "D.M-01/Mitford", "DIST_NAME": "M/s Jahangir Enterprise", "TOTAL_NET_DO": 1985.709}, {"SALES_ZONE": "D.M-01/Mitford", "DIST_NAME": "Alor Shagar", "TOTAL_NET_DO": 1408.447}, {"SALES_ZONE": "D.M-01/Mitford", "DIST_NAME": "M/s Modina Traders", "TOTAL_NET_DO": 1175.599}, {"SALES_ZONE": "D.M-01/Mitford", "DIST_NAME": "M/s Shimul Plastic Centre", "TOTAL_NET_DO": 995.918}, {"SALES_ZONE": "D.M-01/Mitford", "DIST_NAME": "M/s Tahmidha Crocaries", "TOTAL_NET_DO": 964.942}, {"SALES_ZONE": "D.M-02/Badda", "DIST_NAME": "M/s Fardin Store", "TOTAL_NET_DO": 2413.453}, {"SALES_ZONE": "D.M-02/Badda", "DIST_NAME": "M/s Habib Enterprise Furniture-Promising", "TOTAL_NET_DO": 1559.58}, {"SALES_ZONE": "D.M-02/Badda", "DIST_NAME": "M/s Rifat Enterprise", "TOTAL_NET_DO": 1449.109}, {"SALES_ZONE": "D.M-02/Badda", "DIST_NAME": "M/s Khandoker Furniture & Door", "TOTAL_NET_DO": 1150.602}, {"SALES_ZONE": "D.M-02/Badda", "DIST_NAME": "M/s Shohan Enterprise", "TOTAL_NET_DO": 952.176}, {"SALES_ZONE": "Dinajpur", "DIST_NAME": "M/s Bismillah Varity Store", "TOTAL_NET_DO": 682.222}, {"SALES_ZONE": "Dinajpur", "DIST_NAME": "M/S:Samia Plastic Center", "TOTAL_NET_DO": 609.093}, {"SALES_ZONE": "Dinajpur", "DIST_NAME": "M/s F T H Electrical And Electronics", "TOTAL_NET_DO": 527.919}, {"SALES_ZONE": "Dinajpur", "DIST_NAME": "M/s Sifat & Brothers", "TOTAL_NET_DO": 412.783}, {"SALES_ZONE": "Dinajpur", "DIST_NAME": "M/s Fardin Plastic Corner", "TOTAL_NET_DO": 402.729}, {"SALES_ZONE": "Faridpur", "DIST_NAME": "M/s Bappy Hardware and Sanitary", "TOTAL_NET_DO": 769.868}, {"SALES_ZONE": "Faridpur", "DIST_NAME": "M/s- Bismillah Enterprise", "TOTAL_NET_DO": 765.86}, {"SALES_ZONE": "Faridpur", "DIST_NAME": "M/s Haraj Aluminium", "TOTAL_NET_DO": 743.402}, {"SALES_ZONE": "Faridpur", "DIST_NAME": "Ms Mridha Furniture", "TOTAL_NET_DO": 732.8240000000001}, {"SALES_ZONE": "Faridpur", "DIST_NAME": "M/s Idris Cane", "TOTAL_NET_DO": 668.959}, {"SALES_ZONE": "Feni", "DIST_NAME": "M/s Feni Aluminium store-03", "TOTAL_NET_DO": 3620.959}, {"SALES_ZONE": "Feni", "DIST_NAME": "M/s Griho Saj Furniture", "TOTAL_NET_DO": 1807.531}, {"SALES_ZONE": "Feni", "DIST_NAME": "M/s Basher Plastic", "TOTAL_NET_DO": 1200.828}, {"SALES_ZONE": "Feni", "DIST_NAME": "M/s New Nobel Crokarise & Gift Centre", "TOTAL_NET_DO": 1100.008}, {"SALES_ZONE": "Feni", "DIST_NAME": "M/s Harun Plastic", "TOTAL_NET_DO": 1000.4110000000001}, {"SALES_ZONE": "Gazipur", "DIST_NAME": "M/S New Uzzal Furniture Store", "TOTAL_NET_DO": 2685.918}, {"SALES_ZONE": "Gazipur", "DIST_NAME": "Ishaq Enterprise", "TOTAL_NET_DO": 1995.6200000000001}, {"SALES_ZONE": "Gazipur", "DIST_NAME": "Munna Gift Store", "TOTAL_NET_DO": 1059.797}, {"SALES_ZONE": "Gazipur", "DIST_NAME": "M/s Monna Gift Store", "TOTAL_NET_DO": 823.845}, {"SALES_ZONE": "Gazipur", "DIST_NAME": "M/s Maa Aluminium", "TOTAL_NET_DO": 743.328}, {"SALES_ZONE": "Hathazari", "DIST_NAME": "M/s Friends Crockeries", "TOTAL_NET_DO": 199.948}, {"SALES_ZONE": "Jamalpur", "DIST_NAME": "A R K Distribution", "TOTAL_NET_DO": 1103.697}, {"SALES_ZONE": "Jamalpur", "DIST_NAME": "M/s Azad Enterprises", "TOTAL_NET_DO": 1006.576}, {"SALES_ZONE": "Jamalpur", "DIST_NAME": "M/s A R K Distribution", "TOTAL_NET_DO": 697.331}, {"SALES_ZONE": "Jamalpur", "DIST_NAME": "M/s Akota Traders & furniture-3", "TOTAL_NET_DO": 668.948}, {"SALES_ZONE": "Jamalpur", "DIST_NAME": "M/s Tawhid Enterprise", "TOTAL_NET_DO": 627.637}, {"SALES_ZONE": "Jessore", "DIST_NAME": "M/S Sarder Aluminium & Furniture", "TOTAL_NET_DO": 1379.0819999999999}, {"SALES_ZONE": "Jessore", "DIST_NAME": "Sohana furniture", "TOTAL_NET_DO": 1169.558}, {"SALES_ZONE": "Jessore", "DIST_NAME": "M/s Nandon Brothers", "TOTAL_NET_DO": 866.8489999999999}, {"SALES_ZONE": "Jessore", "DIST_NAME": "M/s Arohi Auto", "TOTAL_NET_DO": 682.314}, {"SALES_ZONE": "Jessore", "DIST_NAME": "M/s Walid Crockeries", "TOTAL_NET_DO": 524.338}, {"SALES_ZONE": "Khulna", "DIST_NAME": "M/s Mamun Fur-3", "TOTAL_NET_DO": 1698.6290000000001}, {"SALES_ZONE": "Khulna", "DIST_NAME": "M/s M. R Enterprise", "TOTAL_NET_DO": 798.408}, {"SALES_ZONE": "Khulna", "DIST_NAME": "M/S Aroti Store Promising", "TOTAL_NET_DO": 721.362}, {"SALES_ZONE": "Khulna", "DIST_NAME": "M/s New Furniture ", "TOTAL_NET_DO": 681.37}, {"SALES_ZONE": "Khulna", "DIST_NAME": "M/s Nayon Store", "TOTAL_NET_DO": 542.604}, {"SALES_ZONE": "Kishorgonj", "DIST_NAME": "M/s Jakir Enterprise", "TOTAL_NET_DO": 1881.325}, {"SALES_ZONE": "Kishorgonj", "DIST_NAME": "Rajia Enterprise", "TOTAL_NET_DO": 1234.546}, {"SALES_ZONE": "Kishorgonj", "DIST_NAME": "M/s Sanaullah Crockeries", "TOTAL_NET_DO": 1227.165}, {"SALES_ZONE": "Kishorgonj", "DIST_NAME": "M/S R.S Furniture", "TOTAL_NET_DO": 1101.342}, {"SALES_ZONE": "Kishorgonj", "DIST_NAME": "M/s Amena Enterprise -02", "TOTAL_NET_DO": 829.948}, {"SALES_ZONE": "M.Bazar", "DIST_NAME": "M/s Sakib Enterprise", "TOTAL_NET_DO": 905.022}, {"SALES_ZONE": "M.Bazar", "DIST_NAME": "Anando Cookeries", "TOTAL_NET_DO": 841.088}, {"SALES_ZONE": "M.Bazar", "DIST_NAME": "M/s Narayan Vander -Pacific", "TOTAL_NET_DO": 777.394}, {"SALES_ZONE": "M.Bazar", "DIST_NAME": "M/s Shipon Enterprise", "TOTAL_NET_DO": 769.405}, {"SALES_ZONE": "M.Bazar", "DIST_NAME": "M/s Masnun Plastic Gallery", "TOTAL_NET_DO": 710.205}, {"SALES_ZONE": "Madaripur", "DIST_NAME": "M/s Khan Traders", "TOTAL_NET_DO": 1199.806}, {"SALES_ZONE": "Madaripur", "DIST_NAME": "M/s Yasin Enterprise ", "TOTAL_NET_DO": 1012.241}, {"SALES_ZONE": "Madaripur", "DIST_NAME": "Ms Sagor Furniture", "TOTAL_NET_DO": 803.428}, {"SALES_ZONE": "Madaripur", "DIST_NAME": "M/s Sheikder Enterprise", "TOTAL_NET_DO": 630.491}, {"SALES_ZONE": "Madaripur", "DIST_NAME": "M/s Sagor Store", "TOTAL_NET_DO": 596.618}, {"SALES_ZONE": "Manikgonj/Savar", "DIST_NAME": "M/s Jannat Traders", "TOTAL_NET_DO": 1904.7}, {"SALES_ZONE": "Manikgonj/Savar", "DIST_NAME": "M/S Bachu and Sons", "TOTAL_NET_DO": 1256.754}, {"SALES_ZONE": "Manikgonj/Savar", "DIST_NAME": "Matri Gift Corner ", "TOTAL_NET_DO": 1092.456}, {"SALES_ZONE": "Manikgonj/Savar", "DIST_NAME": "M/s Desh One Enterprise", "TOTAL_NET_DO": 1000.143}, {"SALES_ZONE": "Manikgonj/Savar", "DIST_NAME": "M/s Niti Electronics & Furniture", "TOTAL_NET_DO": 789.073}, {"SALES_ZONE": "Mymensing", "DIST_NAME": "M/s Urmi Electronic & Furniture", "TOTAL_NET_DO": 1038.365}, {"SALES_ZONE": "Mymensing", "DIST_NAME": "M/S. Nasim Enterprise", "TOTAL_NET_DO": 999.726}, {"SALES_ZONE": "Mymensing", "DIST_NAME": "M/s Ruhul Crocarise", "TOTAL_NET_DO": 848.692}, {"SALES_ZONE": "Mymensing", "DIST_NAME": "M/s Shan Enterprise", "TOTAL_NET_DO": 811.04}, {"SALES_ZONE": "Mymensing", "DIST_NAME": "M/S Apple Enter Prise", "TOTAL_NET_DO": 709.777}, {"SALES_ZONE": "Narayangonj", "DIST_NAME": "M/S Mehde Hassan Furniture", "TOTAL_NET_DO": 1991.722}, {"SALES_ZONE": "Narayangonj", "DIST_NAME": "M/s Limon Plastic-2", "TOTAL_NET_DO": 1126.504}, {"SALES_ZONE": "Narayangonj", "DIST_NAME": "M/s Al-Modina Furniture", "TOTAL_NET_DO": 538.0029999999999}, {"SALES_ZONE": "Narayangonj", "DIST_NAME": "M/S-Al-Amin Furniyur", "TOTAL_NET_DO": 530.097}, {"SALES_ZONE": "Narayangonj", "DIST_NAME": "M/s Bacco Plastic Corner", "TOTAL_NET_DO": 464.814}, {"SALES_ZONE": "Pabna", "DIST_NAME": "M/s Sujon Enterprise 3", "TOTAL_NET_DO": 1375.991}, {"SALES_ZONE": "Pabna", "DIST_NAME": "M/s Saba Plastic-Pacific", "TOTAL_NET_DO": 1200.0140000000001}, {"SALES_ZONE": "Pabna", "DIST_NAME": "M/s Rasimoni Sports ", "TOTAL_NET_DO": 1094.955}, {"SALES_ZONE": "Pabna", "DIST_NAME": "M/s Shawan Steel & Furniture", "TOTAL_NET_DO": 803.707}, {"SALES_ZONE": "Pabna", "DIST_NAME": "M/s Akash Enterprise", "TOTAL_NET_DO": 773.575}, {"SALES_ZONE": "Patuakhali", "DIST_NAME": "M/s Rafia Enterprise", "TOTAL_NET_DO": 1424.1}, {"SALES_ZONE": "Patuakhali", "DIST_NAME": "M/s Suriya Furniture", "TOTAL_NET_DO": 769.005}, {"SALES_ZONE": "Patuakhali", "DIST_NAME": "M/s Majeda Aluminium Store", "TOTAL_NET_DO": 717.946}, {"SALES_ZONE": "Patuakhali", "DIST_NAME": "M/s Farid Traders", "TOTAL_NET_DO": 715.6940000000001}, {"SALES_ZONE": "Patuakhali", "DIST_NAME": "M/s Mokka Enterprise", "TOTAL_NET_DO": 586.02}, {"SALES_ZONE": "Rajshahi", "DIST_NAME": "M/S Ahad Steel-3", "TOTAL_NET_DO": 2009.482}, {"SALES_ZONE": "Rajshahi", "DIST_NAME": "M/s Mokti Hardware", "TOTAL_NET_DO": 1999.571}, {"SALES_ZONE": "Rajshahi", "DIST_NAME": "M/s Bappi Gift Centre", "TOTAL_NET_DO": 932.1030000000001}, {"SALES_ZONE": "Rajshahi", "DIST_NAME": "M/s Salam Machinarise And Toys", "TOTAL_NET_DO": 898.8910000000001}, {"SALES_ZONE": "Rajshahi", "DIST_NAME": "M/s Sadia Enterprise", "TOTAL_NET_DO": 804.668}, {"SALES_ZONE": "Rangpur", "DIST_NAME": "Araf & Brothers", "TOTAL_NET_DO": 2133.343}, {"SALES_ZONE": "Rangpur", "DIST_NAME": "M/s Arpon furniture ", "TOTAL_NET_DO": 1189.562}, {"SALES_ZONE": "Rangpur", "DIST_NAME": "M/s Bhai Bhai Aluminium ", "TOTAL_NET_DO": 801.965}, {"SALES_ZONE": "Rangpur", "DIST_NAME": "M/S Araf & Brothers", "TOTAL_NET_DO": 720.827}, {"SALES_ZONE": "Rangpur", "DIST_NAME": "M/S R S Traders", "TOTAL_NET_DO": 670.3340000000001}, {"SALES_ZONE": "Sylhet", "DIST_NAME": "M/s Hamid Furniture 1  ", "TOTAL_NET_DO": 2278.213}, {"SALES_ZONE": "Sylhet", "DIST_NAME": "Hamid Furniture-2", "TOTAL_NET_DO": 1118.432}, {"SALES_ZONE": "Sylhet", "DIST_NAME": "M/s Saifi Enterprise", "TOTAL_NET_DO": 716.606}, {"SALES_ZONE": "Sylhet", "DIST_NAME": "M/s Khulna steel-3", "TOTAL_NET_DO": 707.9590000000001}, {"SALES_ZONE": "Sylhet", "DIST_NAME": "M/S Hazi plastic House", "TOTAL_NET_DO": 614.65}, {"SALES_ZONE": "Tangail", "DIST_NAME": "Rokomary store", "TOTAL_NET_DO": -1.979}], "grand_total": 592819.783, "date_range": "2026-12-01 to 2026-12-11", "total_zones": 29, "total_sg": 23, "total_ig": 21, "total_distributors": 3520, "total_items": 3197};
+
+        // Tab switching
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-content-' + tabName).classList.remove('hidden');
+            document.getElementById('tab-' + tabName).classList.add('active');
+        }
+
+        // Format number
+        function fmt(n) {
+            if (n === null || n === undefined) return '-';
+            return n.toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3});
+        }
+
+        function fmtPct(n) {
+            return n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '%';
+        }
+
+        // Render Zone x Selling Group
+        function renderZoneSg() {
+            const tbody = document.getElementById('zoneSgBody');
+            tbody.innerHTML = data.zone_sg.data.map(row => {
+                const isTotal = row.zone === 'Grand Total';
+                const cls = isTotal ? 'total-row' : '';
+                let rowHtml = '<tr class="' + cls + '">';
+                rowHtml += '<td>' + row.zone + '</td>';
+                data.zone_sg.columns.forEach(col => {
+                    rowHtml += '<td class="number">' + fmt(row[col]) + '</td>';
+                });
+                rowHtml += '<td class="number">' + fmt(row['Grand Total']) + '</td>';
+                rowHtml += '</tr>';
+                return rowHtml;
+            }).join('');
+        }
+
+        // Render Zone x Item Group
+        function renderZoneIg() {
+            const tbody = document.getElementById('zoneIgBody');
+            tbody.innerHTML = data.zone_ig.data.map(row => {
+                const isTotal = row.zone === 'Grand Total';
+                const cls = isTotal ? 'total-row' : '';
+                let rowHtml = '<tr class="' + cls + '">';
+                rowHtml += '<td>' + row.zone + '</td>';
+                data.zone_ig.columns.forEach(col => {
+                    rowHtml += '<td class="number">' + fmt(row[col]) + '</td>';
+                });
+                rowHtml += '<td class="number">' + fmt(row['Grand Total']) + '</td>';
+                rowHtml += '</tr>';
+                return rowHtml;
+            }).join('');
+        }
+
+        // Render Daily
+        function renderDaily() {
+            const tbody = document.getElementById('dailyBody');
+            tbody.innerHTML = data.daily.map(row =>
+                '<tr><td>' + row.date + '</td><td class="number">' + fmt(row.total) + '</td></tr>'
+            ).join('');
+        }
+
+        // Render Zone Summary
+        function renderZoneSummary() {
+            const tbody = document.getElementById('zoneSummaryBody');
+            tbody.innerHTML = data.zone_summary.map(row =>
+                '<tr><td>' + row['Sales Zone'] + '</td><td class="number">' + fmt(row['Total Net DO']) + '</td><td class="number">' + fmtPct(row['% of Total']) + '</td></tr>'
+            ).join('');
+        }
+
+        // Render SG Summary
+        function renderSgSummary() {
+            const tbody = document.getElementById('sgSummaryBody');
+            tbody.innerHTML = data.sg_summary.map(row =>
+                '<tr><td>' + row['Selling Group'] + '</td><td class="number">' + fmt(row['Total Net DO']) + '</td><td class="number">' + fmtPct(row['% of Total']) + '</td></tr>'
+            ).join('');
+        }
+
+        // Render IG Summary
+        function renderIgSummary() {
+            const tbody = document.getElementById('igSummaryBody');
+            tbody.innerHTML = data.ig_summary.map(row =>
+                '<tr><td>' + row['Item Group'] + '</td><td class="number">' + fmt(row['Total Net DO']) + '</td><td class="number">' + fmtPct(row['% of Total']) + '</td></tr>'
+            ).join('');
+        }
+
+        // Render Category Summary
+        function renderCatSummary() {
+            const tbody = document.getElementById('catSummaryBody');
+            tbody.innerHTML = data.cat_summary.map(row =>
+                '<tr><td>' + row['Category'] + '</td><td class="number">' + fmt(row['Total Net DO']) + '</td><td class="number">' + fmtPct(row['% of Total']) + '</td></tr>'
+            ).join('');
+        }
+
+        // Render Top Items
+        function renderTopItems() {
+            const tbody = document.getElementById('topItemsBody');
+            tbody.innerHTML = data.top_items.map(row =>
+                '<tr><td>' + row['Item ID'] + '</td><td>' + row['Item Name'] + '</td><td>' + row['Item Group'] + '</td><td>' + row['Category'] + '</td><td class="number">' + fmt(row['Total Net DO']) + '</td></tr>'
+            ).join('');
+        }
+
+        // Render Top Distributors
+        function renderTopDist() {
+            const tbody = document.getElementById('topDistBody');
+            tbody.innerHTML = data.top_distributors.map(row =>
+                '<tr><td>' + row['SALES_ZONE'] + '</td><td>' + row['DIST_NAME'] + '</td><td class="number">' + fmt(row['TOTAL_NET_DO']) + '</td></tr>'
+            ).join('');
+        }
+
+        // Charts
+        function initCharts() {
+            // Daily Chart
+            new Chart(document.getElementById('dailyChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.daily.map(d => d.date),
+                    datasets: [{
+                        label: 'Total Net DO',
+                        data: data.daily.map(d => d.total),
+                        backgroundColor: 'rgba(30, 64, 175, 0.8)',
+                        borderColor: 'rgb(30, 64, 175)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // SG Chart
+            const sgTop10 = data.sg_summary.slice(0, 10);
+            new Chart(document.getElementById('sgChart'), {
+                type: 'bar',
+                data: {
+                    labels: sgTop10.map(d => d['Selling Group']),
+                    datasets: [{
+                        label: 'Total Net DO',
+                        data: sgTop10.map(d => d['Total Net DO']),
+                        backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                        borderColor: 'rgb(16, 185, 129)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+
+            // IG Chart
+            const igTop10 = data.ig_summary.slice(0, 10);
+            new Chart(document.getElementById('igChart'), {
+                type: 'bar',
+                data: {
+                    labels: igTop10.map(d => d['Item Group']),
+                    datasets: [{
+                        label: 'Total Net DO',
+                        data: igTop10.map(d => d['Total Net DO']),
+                        backgroundColor: 'rgba(245, 158, 11, 0.8)',
+                        borderColor: 'rgb(245, 158, 11)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+
+            // Zone Chart
+            const zoneTop10 = data.zone_summary.slice(0, 10);
+            new Chart(document.getElementById('zoneChart'), {
+                type: 'bar',
+                data: {
+                    labels: zoneTop10.map(d => d['Sales Zone']),
+                    datasets: [{
+                        label: 'Total Net DO',
+                        data: zoneTop10.map(d => d['Total Net DO']),
+                        backgroundColor: 'rgba(139, 92, 246, 0.8)',
+                        borderColor: 'rgb(139, 92, 246)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderZoneSg();
+            renderZoneIg();
+            renderDaily();
+            renderZoneSummary();
+            renderSgSummary();
+            renderIgSummary();
+            renderCatSummary();
+            renderTopItems();
+            renderTopDist();
+            initCharts();
+        });
+    </script>
+</body>
+</html>
