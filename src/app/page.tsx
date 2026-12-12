@@ -222,6 +222,338 @@ function DataTable<T extends Record<string, any>>({
   )
 }
 
+function OverviewTab({ latestReport, zoneSales, dailyTrends, categorySummary }: any) {
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="Total Net DO" value={formatNumber(latestReport.total_net_do)} />
+        <StatCard label="Total Records" value={latestReport.total_records.toLocaleString()} />
+        <StatCard label="Unique Zones" value={latestReport.unique_zones} />
+        <StatCard label="Unique Items" value={latestReport.unique_items} />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="card p-6">
+          <h3 className="text-lg font-semibold mb-4">Top 15 Zones by Net DO</h3>
+          <ZoneChart data={zoneSales} />
+        </div>
+        <div className="card p-6">
+          <h3 className="text-lg font-semibold mb-4">Daily Trend</h3>
+          <TrendChart data={dailyTrends} />
+        </div>
+      </div>
+
+      <div className="card p-6">
+        <h3 className="text-lg font-semibold mb-4">Category Distribution</h3>
+        <CategoryPieChart data={categorySummary.filter((c: any) => c.report_date === latestReport.report_date)} />
+      </div>
+    </div>
+  )
+}
+
+function ZonesTab({ zoneSales, allZoneSummary }: any) {
+  return (
+    <div className="space-y-6">
+      <div className="card p-6">
+        <h3 className="text-lg font-semibold mb-4">Zone-wise Sales (Selected Report)</h3>
+        <DataTable
+          data={zoneSales}
+          keyField="sales_zone"
+          columns={[
+            { key: 'sales_zone', label: 'Sales Zone' },
+            { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+          ]}
+        />
+      </div>
+
+      {allZoneSummary.length && (
+        <div className="card p-6">
+          <h3 className="text-lg font-semibold mb-4">Historical Zone Summary</h3>
+          <DataTable
+            data={allZoneSummary.slice(0, 100)}
+            keyField="sales_zone"
+            columns={[
+              { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
+              { key: 'sales_zone', label: 'Sales Zone' },
+              { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+              { key: 'report_count', label: 'Reports', className: 'number' },
+            ]}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ItemsTab({ itemSales, allItemSummary }: any) {
+  return (
+    <div className="space-y-6">
+      <div className="card p-6">
+        <h3 className="text-lg font-semibold mb-4">Item-wise Sales (Selected Report)</h3>
+        <DataTable
+          data={itemSales.slice(0, 200)}
+          keyField="item_id"
+          columns={[
+            { key: 'item_id', label: 'Item ID' },
+            { key: 'item_name', label: 'Item Name' },
+            { key: 'category', label: 'Category' },
+            { key: 'selling_group', label: 'Selling Group' },
+            { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+          ]}
+        />
+      </div>
+
+      {allItemSummary.length && (
+        <div className="card p-6">
+          <h3 className="text-lg font-semibold mb-4">Historical Item Summary</h3>
+          <DataTable
+            data={allItemSummary.slice(0, 200)}
+            keyField="item_id"
+            columns={[
+              { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
+              { key: 'item_id', label: 'Item ID' },
+              { key: 'item_name', label: 'Item Name' },
+              { key: 'category', label: 'Category' },
+              { key: 'selling_group', label: 'Selling Group' },
+              { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+              { key: 'report_count', label: 'Reports', className: 'number' },
+            ]}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TrendsTab({ dailyTrends, allDailyTrend }: any) {
+  return (
+    <div className="space-y-6">
+      <div className="card p-6">
+        <h3 className="text-lg font-semibold mb-4">Daily Trend (Selected Report)</h3>
+        <TrendChart data={dailyTrends} />
+      </div>
+
+      {allDailyTrend.length && (
+        <div className="card p-6">
+          <h3 className="text-lg font-semibold mb-4">Historical Daily Trend (All Reports)</h3>
+          <TrendChart data={allDailyTrend.slice(0, 60)} />
+          <div className="mt-4">
+            <DataTable
+              data={allDailyTrend.slice(0, 60)}
+              keyField="trend_date"
+              columns={[
+                { key: 'trend_date', label: 'Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
+                { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+                { key: 'report_count', label: 'Reports', className: 'number' },
+              ]}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SellingGroupsTab({ sellingGroupSummary, itemSales, latestReport }: any) {
+  const sgData = Object.entries(
+    itemSales.reduce((acc: any, item: any) => {
+      const sg = item.selling_group || 'Unknown'
+      acc[sg] = (acc[sg] || 0) + item.total_net_do
+      return acc
+    }, {})
+  )
+    .map(([selling_group, total_net_do]) => ({ selling_group, total_net_do }))
+    .sort((a: any, b: any) => b.total_net_do - a.total_net_do)
+
+  return (
+    <div className="space-y-6">
+      {sellingGroupSummary.length && (
+        <div className="card p-6">
+          <h3 className="text-lg font-semibold mb-4">Selling Group Summary (All Reports)</h3>
+          <DataTable
+            data={sellingGroupSummary.slice(0, 100)}
+            keyField="selling_group"
+            columns={[
+              { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
+              { key: 'selling_group', label: 'Selling Group' },
+              { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+              { key: 'unique_items', label: 'Unique Items', className: 'number' },
+            ]}
+          />
+        </div>
+      )}
+
+      {latestReport && (
+        <div className="card p-6">
+          <h3 className="text-lg font-semibold mb-4">Selling Groups in Selected Report</h3>
+          <DataTable
+            data={sgData}
+            keyField="selling_group"
+            columns={[
+              { key: 'selling_group', label: 'Selling Group' },
+              { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+            ]}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CategoriesTab({ categorySummary, latestReport }: any) {
+  return (
+    <div className="space-y-6">
+      {categorySummary.length && (
+        <div className="card p-6">
+          <h3 className="text-lg font-semibold mb-4">Category Summary (All Reports)</h3>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div>
+              <h4 className="font-medium mb-3">Distribution (Latest Report)</h4>
+              <CategoryPieChart
+                data={categorySummary.filter((c: any) => c.report_date === latestReport?.report_date)}
+              />
+            </div>
+            <div>
+              <h4 className="font-medium mb-3">Top Categories</h4>
+              <DataTable
+                data={categorySummary.filter((c: any) => c.report_date === latestReport?.report_date).slice(0, 15)}
+                keyField="category"
+                columns={[
+                  { key: 'category', label: 'Category' },
+                  { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+                  { key: 'unique_items', label: 'Unique Items', className: 'number' },
+                ]}
+              />
+            </div>
+          </div>
+          <DataTable
+            data={categorySummary.slice(0, 100)}
+            keyField="category"
+            columns={[
+              { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
+              { key: 'category', label: 'Category' },
+              { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+              { key: 'unique_items', label: 'Unique Items', className: 'number' },
+            ]}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function WhitelistTab({ whitelist }: any) {
+  return (
+    <div className="space-y-6">
+      <div className="card p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold">Item Whitelist</h3>
+          <span className="badge badge-primary">{whitelist.length} items</span>
+        </div>
+        <DataTable
+          data={whitelist}
+          keyField="item_id"
+          columns={[
+            { key: 'item_id', label: 'Item ID' },
+            { key: 'item_name', label: 'Item Name' },
+            { key: 'category', label: 'Category' },
+          ]}
+        />
+      </div>
+
+      <div className="card p-6 bg-blue-50 border-blue-200">
+        <h4 className="font-semibold text-blue-900 mb-2">How to Update Whitelist</h4>
+        <p className="text-blue-800 text-sm">
+          Add items to the <code className="bg-blue-100 px-1 rounded">item_whitelist</code> table in Supabase.
+          The email monitor will only process items matching these Item IDs.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function ReportsTab({ reports }: any) {
+  return (
+    <div className="space-y-6">
+      <div className="card p-6">
+        <h3 className="text-lg font-semibold mb-4">All Processed Reports</h3>
+        <DataTable
+          data={reports}
+          keyField="id"
+          columns={[
+            { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
+            { key: 'filename', label: 'Filename' },
+            { key: 'email_from', label: 'From Email' },
+            { key: 'email_received', label: 'Received', render: (v) => v ? new Date(v).toLocaleString('en-IN') : '-' },
+            { key: 'total_records', label: 'Records', className: 'number', render: (v) => v.toLocaleString() },
+            { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
+            { key: 'unique_zones', label: 'Zones', className: 'number' },
+            { key: 'unique_items', label: 'Items', className: 'number' },
+            { key: 'processed_at', label: 'Processed', render: (v) => new Date(v).toLocaleString('en-IN') },
+          ]}
+        />
+      </div>
+    </div>
+  )
+}
+
+function EmptyState() {
+  return (
+    <div className="card p-12 text-center">
+      <div className="text-6xl mb-4">📭</div>
+      <h3 className="text-xl font-semibold text-gray-900 mb-2">No Report Selected</h3>
+      <p className="text-gray-600">
+        Select a report from the dropdown in the header to view its data.
+      </p>
+    </div>
+  )
+}
+
+function renderTabContent(
+  activeTab: TabType,
+  latestReport: SalesReport | null,
+  zoneSales: ZoneSale[],
+  itemSales: ItemSale[],
+  dailyTrends: DailyTrend[],
+  allZoneSummary: any[],
+  allItemSummary: any[],
+  allDailyTrend: any[],
+  sellingGroupSummary: any[],
+  categorySummary: any[],
+  whitelist: WhitelistItem[],
+  reports: SalesReport[]
+) {
+  switch (activeTab) {
+    case 'overview':
+      return latestReport ? (
+        <OverviewTab
+          latestReport={latestReport}
+          zoneSales={zoneSales}
+          dailyTrends={dailyTrends}
+          categorySummary={categorySummary}
+        />
+      ) : (
+        <EmptyState />
+      )
+    case 'zones':
+      return <ZonesTab zoneSales={zoneSales} allZoneSummary={allZoneSummary} />
+    case 'items':
+      return <ItemsTab itemSales={itemSales} allItemSummary={allItemSummary} />
+    case 'trends':
+      return <TrendsTab dailyTrends={dailyTrends} allDailyTrend={allDailyTrend} />
+    case 'selling-groups':
+      return <SellingGroupsTab sellingGroupSummary={sellingGroupSummary} itemSales={itemSales} latestReport={latestReport} />
+    case 'categories':
+      return <CategoriesTab categorySummary={categorySummary} latestReport={latestReport} />
+    case 'whitelist':
+      return <WhitelistTab whitelist={whitelist} />
+    case 'reports':
+      return <ReportsTab reports={reports} />
+    default:
+      return <EmptyState />
+  }
+}
+
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [reports, setReports] = useState<SalesReport[]>([])
@@ -390,281 +722,19 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Overview Tab */}
-        {activeTab === 'overview' && latestReport && (
-          <div className="space-y-6">
-            {/* Stats Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatCard label="Total Net DO" value={formatNumber(latestReport.total_net_do)} />
-              <StatCard label="Total Records" value={latestReport.total_records.toLocaleString()} />
-              <StatCard label="Unique Zones" value={latestReport.unique_zones} />
-              <StatCard label="Unique Items" value={latestReport.unique_items} />
-            </div>
-
-            {/* Charts Row */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="card p-6">
-                <h3 className="text-lg font-semibold mb-4">Top 15 Zones by Net DO</h3>
-                <ZoneChart data={zoneSales} />
-              </div>
-              <div className="card p-6">
-                <h3 className="text-lg font-semibold mb-4">Daily Trend</h3>
-                <TrendChart data={dailyTrends} />
-              </div>
-            </div>
-
-            {/* Category Distribution */}
-            <div className="card p-6">
-              <h3 className="text-lg font-semibold mb-4">Category Distribution</h3>
-              <CategoryPieChart data={categorySummary.filter((c: any) => c.report_date === latestReport.report_date)} />
-            </div>
-          </div>
-        )}
-
-        {/* Zones Tab */}
-        {activeTab === 'zones' && (
-          <div className="space-y-6">
-            <div className="card p-6">
-              <h3 className="text-lg font-semibold mb-4">Zone-wise Sales (Selected Report)</h3>
-              <DataTable
-                data={zoneSales}
-                keyField="sales_zone"
-                columns={[
-                  { key: 'sales_zone', label: 'Sales Zone' },
-                  { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                ]}
-              />
-            </div>
-
-            {allZoneSummary.length && (
-              <div className="card p-6">
-                <h3 className="text-lg font-semibold mb-4">Historical Zone Summary</h3>
-                <DataTable
-                  data={allZoneSummary.slice(0, 100)}
-                  keyField="sales_zone"
-                  columns={[
-                    { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
-                    { key: 'sales_zone', label: 'Sales Zone' },
-                    { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                    { key: 'report_count', label: 'Reports', className: 'number' },
-                  ]}
-                />
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Items Tab */}
-        {activeTab === 'items' && (
-          <div className="space-y-6">
-            <div className="card p-6">
-              <h3 className="text-lg font-semibold mb-4">Item-wise Sales (Selected Report)</h3>
-              <DataTable
-                data={itemSales.slice(0, 200)}
-                keyField="item_id"
-                columns={[
-                  { key: 'item_id', label: 'Item ID' },
-                  { key: 'item_name', label: 'Item Name' },
-                  { key: 'category', label: 'Category' },
-                  { key: 'selling_group', label: 'Selling Group' },
-                  { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                ]}
-              />
-            </div>
-
-            {allItemSummary.length && (
-              <div className="card p-6">
-                <h3 className="text-lg font-semibold mb-4">Historical Item Summary</h3>
-                <DataTable
-                  data={allItemSummary.slice(0, 200)}
-                  keyField="item_id"
-                  columns={[
-                    { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
-                    { key: 'item_id', label: 'Item ID' },
-                    { key: 'item_name', label: 'Item Name' },
-                    { key: 'category', label: 'Category' },
-                    { key: 'selling_group', label: 'Selling Group' },
-                    { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                    { key: 'report_count', label: 'Reports', className: 'number' },
-                  ]}
-                />
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Trends Tab */}
-        {activeTab === 'trends' && (
-          <div className="space-y-6">
-            <div className="card p-6">
-              <h3 className="text-lg font-semibold mb-4">Daily Trend (Selected Report)</h3>
-              <TrendChart data={dailyTrends} />
-            </div>
-
-            {allDailyTrend.length && (
-              <div className="card p-6">
-                <h3 className="text-lg font-semibold mb-4">Historical Daily Trend (All Reports)</h3>
-                <TrendChart data={allDailyTrend.slice(0, 60)} />
-                <div className="mt-4">
-                  <DataTable
-                    data={allDailyTrend.slice(0, 60)}
-                    keyField="trend_date"
-                    columns={[
-                      { key: 'trend_date', label: 'Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
-                      { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                      { key: 'report_count', label: 'Reports', className: 'number' },
-                    ]}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Selling Groups Tab */}
-        {activeTab === 'selling-groups' && (
-          <div className="space-y-6">
-            {sellingGroupSummary.length && (
-              <div className="card p-6">
-                <h3 className="text-lg font-semibold mb-4">Selling Group Summary (All Reports)</h3>
-                <DataTable
-                  data={sellingGroupSummary.slice(0, 100)}
-                  keyField="selling_group"
-                  columns={[
-                    { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
-                    { key: 'selling_group', label: 'Selling Group' },
-                    { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                    { key: 'unique_items', label: 'Unique Items', className: 'number' },
-                  ]}
-                />
-              </div>
-            )}
-
-            {latestReport && (
-              <div className="card p-6">
-                <h3 className="text-lg font-semibold mb-4">Selling Groups in Selected Report</h3>
-                <DataTable
-                  data={Object.entries(itemSales.reduce((acc, item) => {
-                    const sg = item.selling_group || 'Unknown'
-                    acc[sg] = (acc[sg] || 0) + item.total_net_do
-                    return acc
-                  }, {} as Record<string, number>))
-                    .map(([selling_group, total_net_do]) => ({ selling_group, total_net_do }))
-                    .sort((a, b) => b.total_net_do - a.total_net_do)}
-                  keyField="selling_group"
-                  columns={[
-                    { key: 'selling_group', label: 'Selling Group' },
-                    { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                  ]}
-                />
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Categories Tab */}
-        {activeTab === 'categories' && (
-          <div className="space-y-6">
-            {categorySummary.length && (
-              <div className="card p-6">
-                <h3 className="text-lg font-semibold mb-4">Category Summary (All Reports)</h3>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                  <div>
-                    <h4 className="font-medium mb-3">Distribution (Latest Report)</h4>
-                    <CategoryPieChart
-                      data={categorySummary.filter((c: any) => c.report_date === latestReport?.report_date)}
-                    />
-                  </div>
-                  <div>
-                    <h4 className="font-medium mb-3">Top Categories</h4>
-                    <DataTable
-                      data={categorySummary.filter((c: any) => c.report_date === latestReport?.report_date).slice(0, 15)}
-                      keyField="category"
-                      columns={[
-                        { key: 'category', label: 'Category' },
-                        { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                        { key: 'unique_items', label: 'Unique Items', className: 'number' },
-                      ]}
-                    />
-                  </div>
-                </div>
-                <DataTable
-                  data={categorySummary.slice(0, 100)}
-                  keyField="category"
-                  columns={[
-                    { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
-                    { key: 'category', label: 'Category' },
-                    { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                    { key: 'unique_items', label: 'Unique Items', className: 'number' },
-                  ]}
-                />
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Whitelist Tab */}
-        {activeTab === 'whitelist' && (
-          <div className="space-y-6">
-            <div className="card p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Item Whitelist</h3>
-                <span className="badge badge-primary">{whitelist.length} items</span>
-              </div>
-              <DataTable
-                data={whitelist}
-                keyField="item_id"
-                columns={[
-                  { key: 'item_id', label: 'Item ID' },
-                  { key: 'item_name', label: 'Item Name' },
-                  { key: 'category', label: 'Category' },
-                ]}
-              />
-            </div>
-
-            <div className="card p-6 bg-blue-50 border-blue-200">
-              <h4 className="font-semibold text-blue-900 mb-2">How to Update Whitelist</h4>
-              <p className="text-blue-800 text-sm">
-                Add items to the <code className="bg-blue-100 px-1 rounded">item_whitelist</code> table in Supabase.
-                The email monitor will only process items matching these Item IDs.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Reports Tab */}
-        {activeTab === 'reports' && (
-          <div className="space-y-6">
-            <div className="card p-6">
-              <h3 className="text-lg font-semibold mb-4">All Processed Reports</h3>
-              <DataTable
-                data={reports}
-                keyField="id"
-                columns={[
-                  { key: 'report_date', label: 'Report Date', render: (v) => new Date(v).toLocaleDateString('en-IN') },
-                  { key: 'filename', label: 'Filename' },
-                  { key: 'email_from', label: 'From Email' },
-                  { key: 'email_received', label: 'Received', render: (v) => v ? new Date(v).toLocaleString('en-IN') : '-' },
-                  { key: 'total_records', label: 'Records', className: 'number', render: (v) => v.toLocaleString() },
-                  { key: 'total_net_do', label: 'Total Net DO', className: 'number', render: (v) => formatNumber(v) },
-                  { key: 'unique_zones', label: 'Zones', className: 'number' },
-                  { key: 'unique_items', label: 'Items', className: 'number' },
-                  { key: 'processed_at', label: 'Processed', render: (v) => new Date(v).toLocaleString('en-IN') },
-                ]}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Empty state for tabs without data */}
-        {!latestReport && activeTab !== 'reports' && activeTab !== 'whitelist' && (
-          <div className="card p-12 text-center">
-            <div className="text-6xl mb-4">📭</div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">No Report Selected</h3>
-            <p className="text-gray-600">
-              Select a report from the dropdown in the header to view its data.
-            </p>
-          </div>
+        {renderTabContent(
+          activeTab,
+          latestReport,
+          zoneSales,
+          itemSales,
+          dailyTrends,
+          allZoneSummary,
+          allItemSummary,
+          allDailyTrend,
+          sellingGroupSummary,
+          categorySummary,
+          whitelist,
+          reports
         )}
       </main>
     </div>
