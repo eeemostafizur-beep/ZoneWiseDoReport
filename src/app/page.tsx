@@ -544,19 +544,13 @@ export default function Dashboard() {
               <div className="card p-6">
                 <h3 className="text-lg font-semibold mb-4">Selling Groups in Selected Report</h3>
                 <DataTable
-                  data={itemSales.reduce((acc, item) => {
+                  data={Object.entries(itemSales.reduce((acc, item) => {
                     const sg = item.selling_group || 'Unknown'
                     acc[sg] = (acc[sg] || 0) + item.total_net_do
                     return acc
-                  }, {} as Record<string, number>)
-                    ? Object.entries(itemSales.reduce((acc, item) => {
-                        const sg = item.selling_group || 'Unknown'
-                        acc[sg] = (acc[sg] || 0) + item.total_net_do
-                        return acc
-                      }, {} as Record<string, number>))
-                        .map(([selling_group, total_net_do]) => ({ selling_group, total_net_do }))
-                        .sort((a, b) => b.total_net_do - a.total_net_do)
-                    : []
+                  }, {} as Record<string, number>))
+                    .map(([selling_group, total_net_do]) => ({ selling_group, total_net_do }))
+                    .sort((a, b) => b.total_net_do - a.total_net_do)}
                   keyField="selling_group"
                   columns={[
                     { key: 'selling_group', label: 'Selling Group' },
